@@ -45,7 +45,6 @@
         </button>
       </div>
       <button class="nav-item active" data-target="beranda"><i class="bi bi-house-heart-fill"></i> Beranda</button>
-      <button class="nav-item" data-target="materi"><i class="bi bi-journal-code"></i> Teori</button>
       <button class="nav-item" data-target="dataset"><i class="bi bi-table"></i> Dataset</button>
       <button class="nav-item" data-target="simulasi"><i class="bi bi-play-circle-fill"></i> Simulasi</button>
       <button class="nav-item" data-target="visualisasi"><i class="bi bi-diagram-3-fill"></i> Visualisasi</button>
@@ -82,7 +81,6 @@
 
         <nav class="nav-links" aria-label="Navigasi Utama">
           <button type="button" class="nav-item active" data-target="beranda">Beranda</button>
-          <button type="button" class="nav-item" data-target="materi">Teori</button>
           <button type="button" class="nav-item" data-target="dataset">Dataset</button>
           <button type="button" class="nav-item" data-target="simulasi">Simulasi</button>
           <button type="button" class="nav-item" data-target="visualisasi">Visualisasi</button>
@@ -153,7 +151,7 @@
                 </div>
                 <div class="hero-float-card hfc-tr">
                   <span class="badge-rekursif">🌳 Rekursif</span>
-                  <div class="small mono fw-bold mt-1">depth == k</div>
+                  <div class="small mono fw-bold mt-1">posisi == k</div>
                 </div>
 
                 <div class="hero-float-card hfc-center">
@@ -292,181 +290,7 @@
         </div>
       </section>
 
-      <!-- ===================== 2. TEORI / PENJELASAN ===================== -->
-      <section id="section-materi" class="page-section">
-        <div class="lab-card card-accent-lavender mb-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <span class="section-kicker k-indigo"><i class="bi bi-gem"></i> Dasar Matematika &amp; Kode</span>
-              <h2 class="card-title mb-1">Teori &amp; Penjelasan Algoritma</h2>
-              <p class="text-muted small mb-0">
-                Ringkasan rumus matematika dan hubungannya langsung dengan implementasi backend Go pada website ini.
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-indigo btn-pill btn-sm" data-bs-toggle="modal" data-bs-target="#formulaModal">
-              <i class="bi bi-calculator me-1"></i> Ringkasan Rumus
-            </button>
-          </div>
-
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <div class="info-tile h-100">
-                <div class="badge-iteratif mb-2">✦ Implementasi Utama</div>
-                <h3 class="h6 fw-bold mb-1">
-                  <span class="term-tip" data-tip="Memilih k elemen dari n elemen tanpa memperhatikan urutan.">Kombinasi</span> — C(n, k)
-                </h3>
-                <p class="small text-muted mb-2">
-                  Memilih <strong>k anggota</strong> dari <strong>n data</strong> ketika urutan tidak memengaruhi kelompok.
-                  Contoh: <code>[Student 001, Student 002]</code> sama dengan <code>[Student 002, Student 001]</code>.
-                </p>
-                <div class="formula-box text-center">
-                  <div class="math-formula is-teal">
-                    <span>C(n, k)</span>
-                    <span>=</span>
-                    <span class="frac">
-                      <span class="frac-top">n!</span>
-                      <span class="frac-bottom">k! &middot; (n &minus; k)!</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="info-tile h-100">
-                <div class="badge-rekursif mb-2">◆ Pembanding Teori</div>
-                <h3 class="h6 fw-bold mb-1">
-                  <span class="term-tip" data-tip="Menyusun k elemen dari n elemen dengan memperhatikan urutan.">Permutasi</span> — P(n, k)
-                </h3>
-                <p class="small text-muted mb-2">
-                  Menyusun <strong>k elemen</strong> dari <strong>n data</strong> ketika urutan dianggap berbeda.
-                  Untuk <code>n = 3, k = 2</code>: <strong>C = 3</strong> sedangkan <strong>P = 6</strong>.
-                </p>
-                <div class="formula-box text-center">
-                  <div class="math-formula">
-                    <span>P(n, k)</span>
-                    <span>=</span>
-                    <span class="frac">
-                      <span class="frac-top">n!</span>
-                      <span class="frac-bottom">(n &minus; k)!</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="info-tile mb-4">
-            <h3 class="h6 fw-bold mb-2">Arti Setiap Variabel</h3>
-            <div class="var-list">
-              <div class="var-item"><strong><code>n</code>:</strong> Jumlah seluruh anggota kandidat yang dipilih dari dataset.</div>
-              <div class="var-item"><strong><code>k</code>:</strong> Ukuran kelompok (banyak anggota dalam satu kombinasi, <code>0 &le; k &le; n</code>).</div>
-              <div class="var-item"><strong><code>n!</code>:</strong> Faktorial dari <code>n</code>, yaitu <code>n &times; (n &minus; 1) &times; ... &times; 1</code> (dengan <code>0! = 1</code>).</div>
-              <div class="var-item"><strong><code>idx[0..k-1]</code>:</strong> Array indeks aktif yang digeser seperti odometer pada algoritma iteratif.</div>
-              <div class="var-item"><strong><code>depth</code>:</strong> Tingkat/posisi pengisian anggota saat ini pada algoritma rekursif (<code>0</code> sampai <code>k</code>).</div>
-              <div class="var-item"><strong><code>batas</code>:</strong> Indeks kandidat maksimum <code>n &minus; (k &minus; depth)</code> agar sisa elemen selalu cukup.</div>
-            </div>
-          </div>
-
-          <div class="accordion cute-accordion" id="materiAccordion">
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#m1">
-                  1. Contoh Perhitungan Rumus (n = 5, k = 3)
-                </button>
-              </h2>
-              <div id="m1" class="accordion-collapse collapse show" data-bs-parent="#materiAccordion">
-                <div class="accordion-body small">
-                  <p class="mb-2">Dari 5 data (<code>A, B, C, D, E</code>), dibentuk kelompok berisi 3 anggota tanpa memperhatikan urutan:</p>
-                  <div class="formula-box text-center">
-                    <div class="math-formula is-teal">
-                      <span>C(5, 3)</span>
-                      <span>=</span>
-                      <span class="frac">
-                        <span class="frac-top">5!</span>
-                        <span class="frac-bottom">3! &middot; (5 &minus; 3)!</span>
-                      </span>
-                      <span>=</span>
-                      <span class="frac">
-                        <span class="frac-top">120</span>
-                        <span class="frac-bottom">6 &times; 2</span>
-                      </span>
-                      <span>=</span>
-                      <span>10 kelompok</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m2">
-                  2. Algoritma Iteratif (Metode Indeks / Odometer)
-                </button>
-              </h2>
-              <div id="m2" class="accordion-collapse collapse" data-bs-parent="#materiAccordion">
-                <div class="accordion-body small">
-                  <p class="mb-2">
-                    Digunakan pada <code>algorithm/kombinasi_iteratif.go</code> dan endpoint <code>/api/simulate</code>.
-                    Menyimpan indeks terurut naik <code>idx[0..k-1]</code>, mencari indeks paling kanan yang belum mencapai
-                    <code>i + n - k</code>, menaikkannya, lalu merapikan indeks di sebelah kanannya.
-                  </p>
-                  <pre class="code-box mono mb-0">idx = [0, 1, ..., k-1]
-ULANGI:
-  simpan data[idx[0..k-1]]
-  i = k - 1
-  SELAMA i &gt;= 0 DAN idx[i] == i + n - k: i--
-  JIKA i &lt; 0: BERHENTI
-  idx[i]++
-  UNTUK j = i+1..k-1: idx[j] = idx[j-1] + 1</pre>
-                </div>
-              </div>
-            </div>
-
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m3">
-                  3. Algoritma Rekursif (Backtracking)
-                </button>
-              </h2>
-              <div id="m3" class="accordion-collapse collapse" data-bs-parent="#materiAccordion">
-                <div class="accordion-body small">
-                  <p class="mb-2">
-                    Digunakan pada <code>algorithm/kombinasi_rekursif.go</code> dan endpoint <code>/api/simulate</code>.
-                    Mengisi satu slot per pemanggilan fungsi mulai dari indeks <code>start</code>. Saat <code>depth == k</code>
-                    (<em>base case</em>), kombinasi disimpan lalu fungsi kembali (<em>backtrack</em>).
-                  </p>
-                  <pre class="code-box mono mb-0">PROSEDUR helper(start, depth):
-  JIKA depth == k: simpan terpilih[0..k-1]; KEMBALI
-  batas = n - (k - depth)
-  UNTUK i = start..batas:
-    terpilih[depth] = data[i]
-    helper(i + 1, depth + 1)</pre>
-                </div>
-              </div>
-            </div>
-
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m4">
-                  4. Kompleksitas Waktu &amp; Kompleksitas Ruang
-                </button>
-              </h2>
-              <div id="m4" class="accordion-collapse collapse" data-bs-parent="#materiAccordion">
-                <div class="accordion-body small">
-                  <ul class="mb-0 ps-3">
-                    <li class="mb-1"><strong>Kompleksitas Waktu (Iteratif &amp; Rekursif):</strong> <code>O(k &middot; C(n, k))</code> karena total kombinasi yang harus dibentuk adalah <code>C(n, k)</code> dan setiap kombinasi memproses hingga <code>k</code> elemen.</li>
-                    <li class="mb-1"><strong>Kompleksitas Ruang Iteratif:</strong> <code>O(k)</code> untuk array indeks aktif <code>idx</code> (di luar penyimpanan seluruh hasil).</li>
-                    <li><strong>Kompleksitas Ruang Rekursif:</strong> <code>O(k)</code> untuk array <code>terpilih</code> ditambah kedalaman maksimum <em>call stack</em> sebesar <code>k</code>.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== 3. DATASET ===================== -->
+      <!-- ===================== 2. DATASET ===================== -->
       <section id="section-dataset" class="page-section">
         <div class="lab-card dataset-canvas">
           <!-- Subtle Decorative Accents -->
@@ -595,7 +419,7 @@ ULANGI:
         </div>
       </section>
 
-      <!-- ===================== 4. SIMULASI ===================== -->
+      <!-- ===================== 3. SIMULASI ===================== -->
       <section id="section-simulasi" class="page-section">
         <div class="lab-card card-accent-mint mb-4">
           <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
@@ -694,7 +518,7 @@ ULANGI:
         </div>
       </section>
 
-      <!-- ===================== 5. VISUALISASI ===================== -->
+      <!-- ===================== 4. VISUALISASI ===================== -->
       <section id="section-visualisasi" class="page-section">
         <div class="lab-card card-accent-peach mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -793,7 +617,7 @@ ULANGI:
         </div>
       </section>
 
-      <!-- ===================== 6. BENCHMARK ===================== -->
+      <!-- ===================== 5. BENCHMARK ===================== -->
       <section id="section-benchmark" class="page-section">
         <div class="lab-card card-accent-sky mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -857,7 +681,7 @@ ULANGI:
         </div>
       </section>
 
-      <!-- ===================== 7. ANALISIS ===================== -->
+      <!-- ===================== 6. ANALISIS ===================== -->
       <section id="section-analisis" class="page-section">
         <div class="mb-3">
           <span class="section-kicker k-indigo"><i class="bi bi-cpu-fill"></i> Ringkasan Kompleksitas</span>
@@ -880,7 +704,7 @@ ULANGI:
               <span class="badge-rekursif mb-2">◆ Kombinasi Rekursif</span>
               <h2 class="card-title mb-2">Analisis Kompleksitas</h2>
               <ul class="small text-muted mb-0 ps-3">
-                <li class="mb-1"><strong>Waktu:</strong> <code>O(k · C(n, k))</code> dengan cabang dipangkas oleh <code>batas = n - (k - depth)</code>.</li>
+                <li class="mb-1"><strong>Waktu:</strong> <code>O(k · C(n, k))</code> dengan cabang dipangkas oleh <code>batas = n - (k - posisi)</code>.</li>
                 <li class="mb-1"><strong>Ruang:</strong> <code>O(k)</code> untuk kedalaman <em>call stack</em> + array pilihan.</li>
                 <li class="mb-1"><strong>Kelebihan:</strong> Intuitif dan mudah digambarkan sebagai pohon keputusan.</li>
                 <li><strong>Kekurangan:</strong> Membawa beban pemanggilan fungsi berulang.</li>
@@ -913,7 +737,6 @@ ULANGI:
         </div>
         <div class="footer-links">
           <button type="button" data-goto="beranda">Beranda</button>
-          <button type="button" data-goto="materi">Teori</button>
           <button type="button" data-goto="dataset">Dataset</button>
           <button type="button" data-goto="simulasi">Simulasi</button>
           <button type="button" data-goto="visualisasi">Visualisasi</button>
