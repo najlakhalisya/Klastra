@@ -5,7 +5,6 @@
 
 const PAGE_TITLES = {
   beranda: "Beranda",
-  materi: "Teori",
   dataset: "Dataset Mahasiswa",
   simulasi: "Simulasi Kombinasi",
   visualisasi: "Visualisasi Langkah",
@@ -430,11 +429,14 @@ function sembunyikanAlert(id) {
 }
 
 function formatDurasiSimulasi(durationUs, durationNs) {
-  if (typeof durationNs === "number" && durationNs === 0) {
-    return "< 0.01 µs";
+  if (typeof durationNs === "number" && durationNs <= 0) {
+    return "0.00 ns";
   }
-  if (typeof durationNs === "number" && durationNs > 0 && durationNs < 1000) {
-    return durationNs + " ns";
+  if (typeof durationNs === "number" && durationNs < 1000) {
+    return durationNs.toFixed(2) + " ns";
+  }
+  if (typeof durationUs === "number" && durationUs >= 1000000) {
+    return (durationUs / 1000000).toFixed(2) + " s";
   }
   if (typeof durationUs === "number" && durationUs >= 1000) {
     return (durationUs / 1000).toFixed(2) + " ms";
@@ -442,7 +444,7 @@ function formatDurasiSimulasi(durationUs, durationNs) {
   if (typeof durationUs === "number") {
     return durationUs.toFixed(2) + " µs";
   }
-  return "-";
+  return "0.00 ns";
 }
 
 function buatKartuAnggotaMini(studentId) {
