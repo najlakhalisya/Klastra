@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klastra — Simulasi Kombinasi Kelompok &amp; Analisis Kompleksitas</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Bootstrap 5 & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <!-- Design System Klastra -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/analisis.css" />
+</head>
+<body>
+  <!-- Ambient Floating Blobs -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+    <span class="blob blob-4"></span>
+  </div>
+
+  <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+  <div id="toastContainer" class="klastra-toast-wrap" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Mobile Drawer -->
+    <aside class="mobile-drawer" id="mobileDrawer" aria-label="Menu Mobile">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <span class="brand-title">Klastra <span class="brand-sparkle">✦</span></span>
+        <button class="btn-icon" onclick="tutupSidebarMobile()" aria-label="Tutup Menu">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <button class="nav-item active" data-target="beranda"><i class="bi bi-house-heart-fill"></i> Beranda</button>
+      <button class="nav-item" data-target="materi"><i class="bi bi-journal-code"></i> Teori</button>
+      <button class="nav-item" data-target="dataset"><i class="bi bi-table"></i> Dataset</button>
+      <button class="nav-item" data-target="simulasi"><i class="bi bi-play-circle-fill"></i> Simulasi</button>
+      <button class="nav-item" data-target="visualisasi"><i class="bi bi-diagram-3-fill"></i> Visualisasi</button>
+      <button class="nav-item" data-target="benchmark"><i class="bi bi-graph-up-arrow"></i> Benchmark</button>
+      <button class="nav-item" data-target="analisis"><i class="bi bi-cpu-fill"></i> Analisis</button>
+    </aside>
+
+    <!-- Sticky Glass Navbar -->
+    <header class="klastra-navbar">
+      <div class="navbar-inner">
+        <button type="button" class="brand-link" data-goto="beranda" aria-label="Kembali ke Beranda">
+          <span class="brand-icon" aria-hidden="true">
+            <!-- Logo Klastra: Cute Gem Cluster & Node Kombinasi -->
+            <svg viewBox="0 0 48 48" width="30" height="30" fill="none">
+              <line x1="24" y1="10" x2="10" y2="35" stroke="rgba(255,255,255,0.48)" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="24" y1="10" x2="38" y2="35" stroke="rgba(255,255,255,0.48)" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="10" y1="35" x2="38" y2="35" stroke="rgba(255,255,255,0.48)" stroke-width="1.8" stroke-linecap="round" />
+              <polygon points="24,12 35,24 24,36 13,24" fill="rgba(255,255,255,0.95)" />
+              <polygon points="24,12 35,24 24,24" fill="#d5f5ef" />
+              <polygon points="24,36 13,24 24,24" fill="#ebe6ff" />
+              <circle cx="20.4" cy="24" r="1.5" fill="#312e81" />
+              <circle cx="27.6" cy="24" r="1.5" fill="#312e81" />
+              <path d="M21.8 27.6 Q24 29.6 26.2 27.6" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" fill="none" />
+              <circle cx="24" cy="9.5" r="3.4" fill="#fde68a" />
+              <circle cx="10" cy="35" r="3" fill="#99f6e4" />
+              <circle cx="38" cy="35" r="3" fill="#c4b5fd" />
+            </svg>
+          </span>
+          <span class="text-start">
+            <span class="brand-title d-block">Klastra <span class="brand-sparkle">✦</span></span>
+            <span class="brand-sub">Tubes AKA • IF-49-12</span>
+          </span>
+        </button>
+
+        <nav class="nav-links" aria-label="Navigasi Utama">
+          <button type="button" class="nav-item active" data-target="beranda">Beranda</button>
+          <button type="button" class="nav-item" data-target="materi">Teori</button>
+          <button type="button" class="nav-item" data-target="dataset">Dataset</button>
+          <button type="button" class="nav-item" data-target="simulasi">Simulasi</button>
+          <button type="button" class="nav-item" data-target="visualisasi">Visualisasi</button>
+          <button type="button" class="nav-item" data-target="benchmark">Benchmark</button>
+          <button type="button" class="nav-item" data-target="analisis">Analisis</button>
+        </nav>
+
+        <div class="nav-actions">
+          <span id="pageTitle" class="visually-hidden">Beranda</span>
+          <span class="status-pill" id="activeDatasetBadge">
+            <i class="bi bi-database"></i>
+            <span>Memuat dataset...</span>
+          </span>
+          <button type="button" class="btn-theme-toggle" id="btnThemeToggle" title="Ganti Light / Dark Mode" aria-label="Ganti Tema">
+            <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+          </button>
+          <button type="button" class="btn-icon d-lg-none" id="mobileMenuBtn" aria-label="Buka Menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="content-area">
+      <!-- ===================== 1. BERANDA ===================== -->
+      <section id="section-beranda" class="page-section active">
+        <div class="hero-card mb-4">
+          <span class="hero-ring hero-ring-1" aria-hidden="true"></span>
+          <span class="hero-ring hero-ring-2" aria-hidden="true"></span>
+          <span class="hero-sparkle sp-1" aria-hidden="true">✦</span>
+          <span class="hero-sparkle sp-2" aria-hidden="true">✧</span>
+          <span class="hero-sparkle sp-3" aria-hidden="true">★</span>
+          <span class="hero-sparkle sp-4" aria-hidden="true">◆</span>
+
+          <div class="row align-items-center g-4 position-relative">
+            <div class="col-lg-7">
+              <span class="badge-topic mb-3">
+                <i class="bi bi-gem text-indigo"></i>
+                Tubes AKA • Topik #186 • StudentsPerformance.csv
+              </span>
+              <h1 class="hero-title">
+                Simulasi Kombinasi <span class="grad-iteratif">Iteratif</span> vs <span class="grad-rekursif">Rekursif</span> &amp; Analisis Kompleksitas
+              </h1>
+              <p class="hero-desc mb-4">
+                Alat simulasi pembentukan kelompok menggunakan dataset <strong>StudentsPerformance.csv</strong>
+                dengan backend <strong>Go (Golang)</strong>. Lengkap dengan visualisasi langkah algoritma (<em>trace</em>),
+                benchmark waktu eksekusi, serta perbandingan kompleksitas teori dan hasil pengukuran nyata.
+              </p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-teal btn-pill btn-shine btn-lg-custom" data-goto="dataset">
+                  <i class="bi bi-table me-1"></i> Pilih Dataset
+                </button>
+                <button type="button" class="btn btn-indigo btn-pill btn-shine btn-lg-custom" data-goto="simulasi">
+                  <i class="bi bi-play-fill me-1"></i> Jalankan Simulasi
+                </button>
+                <button type="button" class="btn btn-soft-neutral btn-pill btn-lg-custom" data-bs-toggle="modal" data-bs-target="#formulaModal">
+                  <i class="bi bi-calculator me-1"></i> Lihat Rumus
+                </button>
+              </div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="hero-visual">
+                <div class="hero-float-card hfc-tl">
+                  <span class="badge-iteratif">🔁 Iteratif</span>
+                  <div class="small mono fw-bold mt-1">idx[0..k-1]</div>
+                </div>
+                <div class="hero-float-card hfc-tr">
+                  <span class="badge-rekursif">🌳 Rekursif</span>
+                  <div class="small mono fw-bold mt-1">depth == k</div>
+                </div>
+
+                <div class="hero-float-card hfc-center">
+                  <div class="small fw-bold text-muted">Cluster Kelompok C(3, 2)</div>
+                  <div class="hero-gem-row">
+                    <span class="mini-gem gem-a"><span>A</span></span>
+                    <span class="mini-gem gem-b"><span>B</span></span>
+                    <span class="mini-gem gem-c"><span>C</span></span>
+                  </div>
+                  <div class="mono fw-bold text-teal hero-pair-row">
+                    <span>[A,B]</span><span>•</span><span>[A,C]</span><span>•</span><span>[B,C]</span>
+                  </div>
+                </div>
+
+                <div class="hero-float-card hfc-bl">
+                  <span class="small fw-bold">💎 Cluster Go</span>
+                </div>
+                <div class="hero-float-card hfc-br">
+                  <span class="small fw-bold mono text-indigo">O(k·C(n,k))</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fitur Utama -->
+        <div class="mb-4 reveal">
+          <div class="mb-3">
+            <span class="section-kicker k-indigo"><i class="bi bi-stars"></i> Eksplorasi Modul</span>
+            <h2 class="h4 fw-bold mb-1">Fitur Utama Sistem</h2>
+            <p class="small text-muted mb-0">Pilih salah satu kartu untuk langsung melompat ke modul simulasi atau pengujian.</p>
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-6 col-lg-3">
+              <div class="lab-card feature-card card-accent-mint" data-goto="dataset">
+                <div class="feature-icon fi-teal"><i class="bi bi-table"></i></div>
+                <h3 class="h6 fw-bold mb-0">Dataset &amp; Seleksi</h3>
+                <p class="small text-muted mb-0">Muat <code>StudentsPerformance.csv</code> dari backend Go dan pilih baris anggota untuk simulasi.</p>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="lab-card feature-card card-accent-lavender" data-goto="simulasi">
+                <div class="feature-icon fi-indigo"><i class="bi bi-sliders"></i></div>
+                <h3 class="h6 fw-bold mb-0">Simulator Kelompok</h3>
+                <p class="small text-muted mb-0">Bentuk seluruh kombinasi ukuran <code>k</code> dari <code>n</code> anggota dengan metode Iteratif atau Rekursif.</p>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="lab-card feature-card card-accent-peach" data-goto="visualisasi">
+                <div class="feature-icon fi-peach"><i class="bi bi-diagram-3-fill"></i></div>
+                <h3 class="h6 fw-bold mb-0">Trace Algoritma</h3>
+                <p class="small text-muted mb-0">Amati langkah asli dari <code>/api/trace</code> lengkap dengan indeks aktif, hasil sementara, dan call stack.</p>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="lab-card feature-card card-accent-sky" data-goto="benchmark">
+                <div class="feature-icon fi-pink"><i class="bi bi-graph-up-arrow"></i></div>
+                <h3 class="h6 fw-bold mb-0">Benchmark &amp; Grafik</h3>
+                <p class="small text-muted mb-0">Ukur waktu eksekusi Iteratif vs Rekursif di Go memakai <code>time.Now()</code> dan tampilkan di Chart.js.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="lab-card card-accent-lavender mb-4 reveal">
+          <div class="mb-3">
+            <span class="section-kicker k-teal"><i class="bi bi-diagram-2-fill"></i> Pipeline Sistem</span>
+            <h2 class="h4 fw-bold mb-1">How It Works — Alur Kerja Sistem</h2>
+            <p class="small text-muted mb-0">Alur aktual yang saat ini berjalan antara antarmuka web dan backend Go.</p>
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-6 col-lg-3">
+              <div class="flow-step">
+                <span class="flow-step-num">1</span>
+                <h3 class="h6 fw-bold mb-0">Baca Dataset CSV</h3>
+                <p class="small text-muted mb-0">Frontend memanggil <code>GET /api/dataset</code>. Go membaca <code>StudentsPerformance.csv</code> via <code>encoding/csv</code>.</p>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="flow-step">
+                <span class="flow-step-num">2</span>
+                <h3 class="h6 fw-bold mb-0">Pilih Anggota</h3>
+                <p class="small text-muted mb-0">Pengguna memilih baris data pada tabel pratinjau sebagai sumber anggota simulasi (jumlah <code>n</code>).</p>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="flow-step">
+                <span class="flow-step-num">3</span>
+                <h3 class="h6 fw-bold mb-0">Simulasi &amp; Trace</h3>
+                <p class="small text-muted mb-0"><code>POST /api/simulate</code> membentuk kombinasi kelompok, sedangkan <code>POST /api/trace</code> merekam langkah prosesnya.</p>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="flow-step">
+                <span class="flow-step-num">4</span>
+                <h3 class="h6 fw-bold mb-0">Benchmark &amp; Analisis</h3>
+                <p class="small text-muted mb-0"><code>POST /api/benchmark</code> mengukur waktu iteratif vs rekursif tanpa proses cetak, lalu merender grafik perbandingan.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Fokus -->
+        <div class="row g-3 reveal">
+          <div class="col-md-4">
+            <div class="lab-card border-top-iteratif h-100">
+              <span class="badge-iteratif mb-2">✦ Kombinasi (Utama)</span>
+              <h3 class="h6 fw-bold">Urutan Tidak Diperhatikan</h3>
+              <p class="small text-muted mb-0">
+                Memilih <strong>k</strong> anggota dari <strong>n</strong> data tanpa membedakan posisi, sehingga
+                <code>[A, B]</code> sama dengan <code>[B, A]</code>.
+              </p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="lab-card border-top-rekursif h-100">
+              <span class="badge-rekursif mb-2">◆ Permutasi (Teori)</span>
+              <h3 class="h6 fw-bold">Urutan Diperhatikan</h3>
+              <p class="small text-muted mb-0">
+                Menyusun elemen saat posisi bermakna sehingga <code>[A, B] ≠ [B, A]</code>. Ditampilkan sebagai pembanding jumlah kasus terhadap kombinasi.
+              </p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="lab-card card-accent-peach h-100">
+              <span class="micro-pill mb-2">★ Fokus AKA</span>
+              <h3 class="h6 fw-bold">Teori vs Pengukuran Nyata</h3>
+              <p class="small text-muted mb-0">
+                Membandingkan efisiensi <span class="term-tip" data-tip="Perulangan menggunakan loop tanpa memanggil fungsi itu sendiri.">Iteratif</span>
+                dan <span class="term-tip" data-tip="Fungsi yang memanggil dirinya sendiri hingga mencapai kondisi berhenti (base case).">Rekursif</span>
+                berdasarkan <span class="term-tip" data-tip="Laju pertumbuhan waktu eksekusi terhadap ukuran input n.">kompleksitas waktu</span> dan benchmark.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 2. TEORI / PENJELASAN ===================== -->
+      <section id="section-materi" class="page-section">
+        <div class="lab-card card-accent-lavender mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <span class="section-kicker k-indigo"><i class="bi bi-gem"></i> Dasar Matematika &amp; Kode</span>
+              <h2 class="card-title mb-1">Teori &amp; Penjelasan Algoritma</h2>
+              <p class="text-muted small mb-0">
+                Ringkasan rumus matematika dan hubungannya langsung dengan implementasi backend Go pada website ini.
+              </p>
+            </div>
+            <button type="button" class="btn btn-outline-indigo btn-pill btn-sm" data-bs-toggle="modal" data-bs-target="#formulaModal">
+              <i class="bi bi-calculator me-1"></i> Ringkasan Rumus
+            </button>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="info-tile h-100">
+                <div class="badge-iteratif mb-2">✦ Implementasi Utama</div>
+                <h3 class="h6 fw-bold mb-1">
+                  <span class="term-tip" data-tip="Memilih k elemen dari n elemen tanpa memperhatikan urutan.">Kombinasi</span> — C(n, k)
+                </h3>
+                <p class="small text-muted mb-2">
+                  Memilih <strong>k anggota</strong> dari <strong>n data</strong> ketika urutan tidak memengaruhi kelompok.
+                  Contoh: <code>[Student 001, Student 002]</code> sama dengan <code>[Student 002, Student 001]</code>.
+                </p>
+                <div class="formula-box text-center">
+                  <div class="math-formula is-teal">
+                    <span>C(n, k)</span>
+                    <span>=</span>
+                    <span class="frac">
+                      <span class="frac-top">n!</span>
+                      <span class="frac-bottom">k! &middot; (n &minus; k)!</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="info-tile h-100">
+                <div class="badge-rekursif mb-2">◆ Pembanding Teori</div>
+                <h3 class="h6 fw-bold mb-1">
+                  <span class="term-tip" data-tip="Menyusun k elemen dari n elemen dengan memperhatikan urutan.">Permutasi</span> — P(n, k)
+                </h3>
+                <p class="small text-muted mb-2">
+                  Menyusun <strong>k elemen</strong> dari <strong>n data</strong> ketika urutan dianggap berbeda.
+                  Untuk <code>n = 3, k = 2</code>: <strong>C = 3</strong> sedangkan <strong>P = 6</strong>.
+                </p>
+                <div class="formula-box text-center">
+                  <div class="math-formula">
+                    <span>P(n, k)</span>
+                    <span>=</span>
+                    <span class="frac">
+                      <span class="frac-top">n!</span>
+                      <span class="frac-bottom">(n &minus; k)!</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-tile mb-4">
+            <h3 class="h6 fw-bold mb-2">Arti Setiap Variabel</h3>
+            <div class="var-list">
+              <div class="var-item"><strong><code>n</code>:</strong> Jumlah seluruh anggota kandidat yang dipilih dari dataset.</div>
+              <div class="var-item"><strong><code>k</code>:</strong> Ukuran kelompok (banyak anggota dalam satu kombinasi, <code>0 &le; k &le; n</code>).</div>
+              <div class="var-item"><strong><code>n!</code>:</strong> Faktorial dari <code>n</code>, yaitu <code>n &times; (n &minus; 1) &times; ... &times; 1</code> (dengan <code>0! = 1</code>).</div>
+              <div class="var-item"><strong><code>idx[0..k-1]</code>:</strong> Array indeks aktif yang digeser seperti odometer pada algoritma iteratif.</div>
+              <div class="var-item"><strong><code>depth</code>:</strong> Tingkat/posisi pengisian anggota saat ini pada algoritma rekursif (<code>0</code> sampai <code>k</code>).</div>
+              <div class="var-item"><strong><code>batas</code>:</strong> Indeks kandidat maksimum <code>n &minus; (k &minus; depth)</code> agar sisa elemen selalu cukup.</div>
+            </div>
+          </div>
+
+          <div class="accordion cute-accordion" id="materiAccordion">
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#m1">
+                  1. Contoh Perhitungan Rumus (n = 5, k = 3)
+                </button>
+              </h2>
+              <div id="m1" class="accordion-collapse collapse show" data-bs-parent="#materiAccordion">
+                <div class="accordion-body small">
+                  <p class="mb-2">Dari 5 data (<code>A, B, C, D, E</code>), dibentuk kelompok berisi 3 anggota tanpa memperhatikan urutan:</p>
+                  <div class="formula-box text-center">
+                    <div class="math-formula is-teal">
+                      <span>C(5, 3)</span>
+                      <span>=</span>
+                      <span class="frac">
+                        <span class="frac-top">5!</span>
+                        <span class="frac-bottom">3! &middot; (5 &minus; 3)!</span>
+                      </span>
+                      <span>=</span>
+                      <span class="frac">
+                        <span class="frac-top">120</span>
+                        <span class="frac-bottom">6 &times; 2</span>
+                      </span>
+                      <span>=</span>
+                      <span>10 kelompok</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m2">
+                  2. Algoritma Iteratif (Metode Indeks / Odometer)
+                </button>
+              </h2>
+              <div id="m2" class="accordion-collapse collapse" data-bs-parent="#materiAccordion">
+                <div class="accordion-body small">
+                  <p class="mb-2">
+                    Digunakan pada <code>algorithm/kombinasi_iteratif.go</code> dan endpoint <code>/api/simulate</code>.
+                    Menyimpan indeks terurut naik <code>idx[0..k-1]</code>, mencari indeks paling kanan yang belum mencapai
+                    <code>i + n - k</code>, menaikkannya, lalu merapikan indeks di sebelah kanannya.
+                  </p>
+                  <pre class="code-box mono mb-0">idx = [0, 1, ..., k-1]
+ULANGI:
+  simpan data[idx[0..k-1]]
+  i = k - 1
+  SELAMA i &gt;= 0 DAN idx[i] == i + n - k: i--
+  JIKA i &lt; 0: BERHENTI
+  idx[i]++
+  UNTUK j = i+1..k-1: idx[j] = idx[j-1] + 1</pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m3">
+                  3. Algoritma Rekursif (Backtracking)
+                </button>
+              </h2>
+              <div id="m3" class="accordion-collapse collapse" data-bs-parent="#materiAccordion">
+                <div class="accordion-body small">
+                  <p class="mb-2">
+                    Digunakan pada <code>algorithm/kombinasi_rekursif.go</code> dan endpoint <code>/api/simulate</code>.
+                    Mengisi satu slot per pemanggilan fungsi mulai dari indeks <code>start</code>. Saat <code>depth == k</code>
+                    (<em>base case</em>), kombinasi disimpan lalu fungsi kembali (<em>backtrack</em>).
+                  </p>
+                  <pre class="code-box mono mb-0">PROSEDUR helper(start, depth):
+  JIKA depth == k: simpan terpilih[0..k-1]; KEMBALI
+  batas = n - (k - depth)
+  UNTUK i = start..batas:
+    terpilih[depth] = data[i]
+    helper(i + 1, depth + 1)</pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m4">
+                  4. Kompleksitas Waktu &amp; Kompleksitas Ruang
+                </button>
+              </h2>
+              <div id="m4" class="accordion-collapse collapse" data-bs-parent="#materiAccordion">
+                <div class="accordion-body small">
+                  <ul class="mb-0 ps-3">
+                    <li class="mb-1"><strong>Kompleksitas Waktu (Iteratif &amp; Rekursif):</strong> <code>O(k &middot; C(n, k))</code> karena total kombinasi yang harus dibentuk adalah <code>C(n, k)</code> dan setiap kombinasi memproses hingga <code>k</code> elemen.</li>
+                    <li class="mb-1"><strong>Kompleksitas Ruang Iteratif:</strong> <code>O(k)</code> untuk array indeks aktif <code>idx</code> (di luar penyimpanan seluruh hasil).</li>
+                    <li><strong>Kompleksitas Ruang Rekursif:</strong> <code>O(k)</code> untuk array <code>terpilih</code> ditambah kedalaman maksimum <em>call stack</em> sebesar <code>k</code>.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 3. DATASET ===================== -->
+      <section id="section-dataset" class="page-section">
+        <div class="lab-card dataset-canvas">
+          <!-- Subtle Decorative Accents -->
+          <span class="ds-deco-ring" aria-hidden="true"></span>
+          <span class="ds-deco-spark ds-sp-1" aria-hidden="true">✦</span>
+          <span class="ds-deco-spark ds-sp-2" aria-hidden="true">✧</span>
+
+          <!-- Top Header + Highlight Selected Counter -->
+          <div class="ds-top">
+            <div class="ds-heading">
+              <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                <span class="section-kicker k-teal mb-0"><i class="bi bi-stars"></i> Sumber Data Anggota</span>
+                <span id="datasetSourceBadge" class="badge-iteratif">⏳ MEMUAT</span>
+              </div>
+              <h2 class="ds-title">Dataset Mahasiswa</h2>
+              <p class="ds-subtitle mb-0">
+                Atur mode pengambilan dan jumlah data, lalu centang anggota yang ingin kamu simulasikan.
+              </p>
+            </div>
+
+            <div class="ds-top-right">
+              <div class="ds-selected-bubble" title="Jumlah data yang saat ini dipilih untuk simulasi">
+                <span class="ds-selected-bubble-label">Dipilih (n)</span>
+                <span class="ds-selected-bubble-val mono" id="datasetSelectedCount">0</span>
+              </div>
+              <button type="button" class="btn btn-pill ds-btn-refresh" id="btnRefreshDataset" title="Muat ulang dataset dari backend">
+                <i class="bi bi-arrow-clockwise"></i>
+                <span>Muat Ulang</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Soft Cloud Control Area -->
+          <div class="ds-control-cloud" role="region" aria-label="Kontrol pemilihan dataset">
+            <div class="ds-inputs-group">
+              <div class="ds-field ds-field-mode">
+                <label for="datasetModeSelect" class="ds-field-label">
+                  <i class="bi bi-shuffle"></i> Mode Pemilihan
+                </label>
+                <select id="datasetModeSelect" class="form-select cute-input ds-input">
+                  <option value="berurutan">Berurutan (awal CSV)</option>
+                  <option value="acak">Acak (Fisher-Yates)</option>
+                </select>
+              </div>
+
+              <div class="ds-field ds-field-count">
+                <label for="datasetCountInput" class="ds-field-label">
+                  <i class="bi bi-123"></i> Jumlah Data
+                </label>
+                <input
+                  type="number"
+                  id="datasetCountInput"
+                  class="form-control cute-input ds-input mono"
+                  min="1"
+                  max="1000"
+                  value="10"
+                  aria-label="Jumlah data yang dimuat"
+                />
+              </div>
+            </div>
+
+            <div class="ds-actions-group">
+              <button type="button" class="btn btn-pill btn-shine ds-btn-primary" id="btnApplyDataset">
+                <i class="bi bi-sparkles"></i>
+                <span>Terapkan Data</span>
+              </button>
+              <button type="button" class="btn btn-pill ds-btn-secondary" id="btnSelectAllRows">
+                <i class="bi bi-check2-all"></i>
+                <span>Pilih Semua</span>
+              </button>
+              <button type="button" class="btn btn-pill ds-btn-reset" id="btnResetSelection">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Natural Integrated Overview (No Box Grid) -->
+          <div class="ds-overview">
+            <div class="ds-file-badge">
+              <span class="ds-file-icon" aria-hidden="true"><i class="bi bi-file-earmark-spreadsheet-fill"></i></span>
+              <div class="ds-file-text">
+                <span class="ds-file-name text-truncate" id="datasetFileName">-</span>
+                <span class="ds-file-source text-truncate" id="datasetSourceInfo">Memuat sumber dataset...</span>
+              </div>
+            </div>
+
+            <div class="ds-quick-stats">
+              <div class="ds-quick-stat">
+                <span class="ds-qs-val mono" id="datasetRowCount">0</span>
+                <span class="ds-qs-lbl">Total Record</span>
+              </div>
+              <span class="ds-dot-sep" aria-hidden="true">•</span>
+              <div class="ds-quick-stat">
+                <span class="ds-qs-val mono" id="datasetColCount">0</span>
+                <span class="ds-qs-lbl">Kolom</span>
+              </div>
+              <span class="ds-dot-sep" aria-hidden="true">•</span>
+              <span class="ds-mode-chip" id="datasetModeLabel">Berurutan</span>
+            </div>
+          </div>
+
+          <!-- Playful Pastel Attribute Chips -->
+          <div class="ds-attrs">
+            <span class="ds-attrs-label"><i class="bi bi-tags-fill"></i> Atribut</span>
+            <div id="datasetColumnsList" class="ds-attrs-list"></div>
+          </div>
+
+          <!-- Clean Floating Table Card -->
+          <div class="ds-table-wrap">
+            <div class="ds-table-meta">
+              <span class="ds-table-legend">
+                <span class="ds-pulse-dot" aria-hidden="true"></span>
+                Centang baris untuk memilih anggota simulasi
+              </span>
+              <span class="ds-table-note" id="datasetNote">Menampilkan data dari backend Go.</span>
+            </div>
+
+            <div class="table-responsive table-shell ds-table-shell">
+              <table class="table align-middle mb-0 lab-table ds-table">
+                <thead id="datasetTableHead"></thead>
+                <tbody id="datasetTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 4. SIMULASI ===================== -->
+      <section id="section-simulasi" class="page-section">
+        <div class="lab-card card-accent-mint mb-4">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div>
+              <span class="section-kicker k-teal"><i class="bi bi-sparkles"></i> Pembentukan Kelompok</span>
+              <h2 class="card-title mb-0">Simulasi Kombinasi Anggota Kelompok</h2>
+            </div>
+            <span class="micro-pill">💡 Batas simulasi: 0 &le; k &le; n &le; 12</span>
+          </div>
+
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label for="algoSelect" class="form-label small fw-semibold">Pilih Algoritma</label>
+              <select id="algoSelect" class="form-select cute-input">
+                <option value="iteratif">Kombinasi Iteratif (Teal)</option>
+                <option value="rekursif">Kombinasi Rekursif (Indigo)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="simN" class="form-label small fw-semibold">Jumlah (n)</label>
+              <input type="number" id="simN" class="form-control cute-input mono" value="5" min="0" max="12" step="1" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="simK" class="form-label small fw-semibold">Anggota (k)</label>
+              <input type="number" id="simK" class="form-control cute-input mono" value="3" min="0" max="12" step="1" />
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+              <button type="button" class="btn btn-teal btn-cta btn-pill btn-shine flex-grow-1" id="btnRunSimulate">
+                <i class="bi bi-play-fill me-1"></i> Jalankan Simulasi
+              </button>
+              <button type="button" class="btn btn-soft-neutral btn-pill" id="btnResetSimulate" title="Reset hasil">
+                <i class="bi bi-arrow-counterclockwise"></i>
+              </button>
+            </div>
+          </div>
+          <div id="simAlert" class="mt-3" style="display: none;"></div>
+        </div>
+
+        <div class="lab-card card-accent-lavender sim-results-shell">
+          <div class="sim-results-top">
+            <div class="d-flex align-items-center gap-2">
+              <span class="sim-mascot" id="simMascot" aria-hidden="true">😊</span>
+              <div>
+                <h3 class="card-title mb-0">Hasil Kombinasi</h3>
+                <span class="sim-total-pill" id="simTotalBanner">Belum ada simulasi dijalankan</span>
+              </div>
+            </div>
+            <span id="simBadge" class="badge-iteratif">Belum Dijalankan</span>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3"><div class="mini-metric sim-metric-card"><span class="mini-metric-label">Input (n, k)</span><span class="mini-metric-value mono" id="simMetricNK">-</span></div></div>
+            <div class="col-6 col-md-3"><div class="mini-metric sim-metric-card sim-metric-highlight"><span class="mini-metric-label">Total Kombinasi</span><span class="mini-metric-value mono text-teal" id="simMetricCount">-</span></div></div>
+            <div class="col-6 col-md-3"><div class="mini-metric sim-metric-card"><span class="mini-metric-label">Waktu Eksekusi (Go)</span><span class="mini-metric-value mono" id="simMetricTime">-</span></div></div>
+            <div class="col-6 col-md-3"><div class="mini-metric sim-metric-card"><span class="mini-metric-label">Pendekatan</span><span class="mini-metric-value" id="simMetricAlgo">-</span></div></div>
+          </div>
+
+          <!-- Kenali Anggota Kelompok -->
+          <div class="sim-info-panel mb-4">
+            <div class="sim-info-header">
+              <div>
+                <div class="sim-info-title"><i class="bi bi-stars text-indigo"></i> Kenali Anggota Kelompok</div>
+                <p class="sim-info-desc mb-0">
+                  Setiap kartu menampilkan identitas anggota, gender, dan nilai matematika. Klik kartu untuk melihat seluruh 8 atribut yang tersedia pada dataset.
+                </p>
+              </div>
+              <span class="sim-info-hint"><i class="bi bi-hand-index-thumb"></i> Klik kartu untuk detail</span>
+            </div>
+            <div class="sim-info-grid">
+              <div class="sim-info-item">
+                <span class="sim-info-dot dot-id"></span>
+                <span>Student ID merupakan label sintetis buatan sistem karena dataset tidak memiliki nama asli siswa.</span>
+              </div>
+              <div class="sim-info-item">
+                <span class="sim-info-dot dot-gender"></span>
+                <span>Gender dan atribut lainnya diambil langsung dari record dataset CSV.</span>
+              </div>
+              <div class="sim-info-item">
+                <span class="sim-info-dot dot-race"></span>
+                <span>Gender hanya berfungsi sebagai informasi deskriptif dan tidak memengaruhi pembentukan kelompok.</span>
+              </div>
+              <div class="sim-info-item">
+                <span class="sim-info-dot dot-math"></span>
+                <span>Kartu menampilkan ringkasan; seluruh 8 atribut muncul di jendela detail saat kartu diklik.</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="simResultsContainer" class="sim-combo-list">
+            <div class="empty-state w-100">
+              <div class="empty-emoji">💎</div>
+              <p class="small text-muted mb-1">Klik <strong>Jalankan Simulasi</strong> untuk menampilkan kombinasi kelompok dari backend Go.</p>
+              <span class="empty-microcopy">Total kombinasi dihitung sesuai rumus C(n, k).</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 5. VISUALISASI ===================== -->
+      <section id="section-visualisasi" class="page-section">
+        <div class="lab-card card-accent-peach mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <span class="section-kicker k-peach"><i class="bi bi-diagram-3-fill"></i> Step-by-Step Trace</span>
+              <h2 class="card-title mb-1">Visualisasi Langkah Algoritma (Trace Go)</h2>
+              <p class="text-muted small mb-0">
+                Setiap langkah dihasilkan langsung oleh backend Go (<code>/api/trace</code>) dari proses algoritma sebenarnya.
+              </p>
+            </div>
+            <span class="micro-pill">Maks. n = 8 agar mudah diamati</span>
+          </div>
+
+          <div class="row g-3 align-items-end mb-3">
+            <div class="col-md-3">
+              <label for="traceMethod" class="form-label small fw-semibold">Pilih Algoritma</label>
+              <select id="traceMethod" class="form-select cute-input">
+                <option value="iteratif">Kombinasi Iteratif (Odometer)</option>
+                <option value="rekursif">Kombinasi Rekursif (Backtracking)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="traceInputN" class="form-label small fw-semibold">Jumlah (n)</label>
+              <input type="number" id="traceInputN" class="form-control cute-input" value="4" min="1" max="8" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="traceInputK" class="form-label small fw-semibold">Anggota (k)</label>
+              <input type="number" id="traceInputK" class="form-control cute-input" value="2" min="0" max="8" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="traceSpeedSelect" class="form-label small fw-semibold">Kecepatan</label>
+              <select id="traceSpeedSelect" class="form-select cute-input">
+                <option value="1400">Lambat</option>
+                <option value="850" selected>Normal</option>
+                <option value="400">Cepat</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-3">
+              <div class="trace-controls-row">
+                <button type="button" class="btn btn-teal btn-pill btn-shine flex-grow-1" id="btnTraceStart">
+                  <i class="bi bi-play-fill"></i> Mulai
+                </button>
+                <button type="button" class="btn btn-outline-indigo btn-pill" id="btnTracePause" disabled>
+                  <i class="bi bi-pause-fill"></i> Pause
+                </button>
+                <button type="button" class="btn btn-outline-teal btn-pill" id="btnTraceResume" disabled>
+                  <i class="bi bi-skip-end-fill"></i> Lanjut
+                </button>
+                <button type="button" class="btn btn-soft-neutral btn-pill" id="btnTraceReset" title="Reset visualisasi" disabled>
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="traceAlert" class="alert d-none mt-3 mb-3" role="alert"></div>
+
+          <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+            <span id="traceStepCounter" class="fw-semibold mono">Langkah 0 / 0</span>
+            <span>Total C(n,k): <strong id="traceTotalComb" class="mono">0</strong></span>
+          </div>
+          <div class="trace-progress mb-2">
+            <div id="traceProgressBar" class="trace-progress-fill" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+          <input id="traceStepSlider" type="range" class="form-range mb-3" min="0" max="0" value="0" disabled />
+
+          <div class="trace-desc-box mb-3">
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <span id="traceActionBadge" class="badge rounded-pill bg-secondary">SIAP</span>
+              <strong id="traceStepTitle">Siap Memulai Visualisasi</strong>
+            </div>
+            <div id="traceStepDesc" class="small">
+              Pilih metode, masukkan nilai n dan k, lalu tekan <strong>Mulai</strong>.
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="info-tile h-100">
+                <div class="small fw-bold text-muted mb-2">Elemen &amp; Indeks Aktif</div>
+                <div id="traceElementsContainer" class="d-flex flex-wrap gap-2"><span class="small text-muted">-</span></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="info-tile h-100">
+                <div class="small fw-bold text-muted mb-2">Kombinasi Tersimpan</div>
+                <div id="traceResultsList" class="d-flex flex-wrap gap-2"><span class="small text-muted">-</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="traceCallStackWrapper" class="info-tile mt-3 d-none">
+            <div class="small fw-bold text-muted mb-2">Call Stack Rekursi</div>
+            <div id="traceCallStack" class="d-flex flex-column gap-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 6. BENCHMARK ===================== -->
+      <section id="section-benchmark" class="page-section">
+        <div class="lab-card card-accent-sky mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+              <span class="section-kicker k-pink"><i class="bi bi-speedometer2"></i> Pengukuran Nyata</span>
+              <h2 class="card-title mb-1">Benchmark Running Time (Iteratif vs Rekursif)</h2>
+              <p class="text-muted small mb-0">
+                Pengukuran dilakukan <strong>100% di Go</strong> memakai <code>time.Now()</code> pada mode enumerasi murni.
+              </p>
+            </div>
+            <span class="micro-pill">⚡ Uji dengan rentang n yang sama</span>
+          </div>
+
+          <div class="row g-3 align-items-end mb-4">
+            <div class="col-6 col-md-2"><label for="benchNAwal" class="form-label small fw-semibold">n Awal</label><input type="number" id="benchNAwal" class="form-control cute-input" value="8" min="1" max="22" /></div>
+            <div class="col-6 col-md-2"><label for="benchNAkhir" class="form-label small fw-semibold">n Akhir</label><input type="number" id="benchNAkhir" class="form-control cute-input" value="18" min="1" max="22" /></div>
+            <div class="col-6 col-md-2"><label for="benchK" class="form-label small fw-semibold">Nilai k</label><input type="number" id="benchK" class="form-control cute-input" value="4" min="1" max="10" /></div>
+            <div class="col-6 col-md-2"><label for="benchUlang" class="form-label small fw-semibold">Pengulangan</label><input type="number" id="benchUlang" class="form-control cute-input" value="10" min="1" max="50" /></div>
+            <div class="col-md-4">
+              <button class="btn btn-indigo btn-cta btn-pill btn-shine w-100" id="btnRunBenchmark">
+                <i class="bi bi-speedometer2 me-1"></i> Jalankan Benchmark
+              </button>
+            </div>
+          </div>
+
+          <div id="benchLoadingBar" class="cute-loader mb-3" style="display: none;">
+            <div class="loader-dots"><span></span><span></span><span></span></div>
+            <span class="small fw-semibold">Sedang mengukur kecepatan algoritma di Go...</span>
+            <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+          </div>
+
+          <div id="benchAlert" class="mb-3" style="display: none;"></div>
+
+          <div class="chart-wrapper mb-4">
+            <canvas id="benchmarkChart"></canvas>
+          </div>
+
+          <div class="table-responsive table-shell">
+            <table class="table align-middle mb-0 lab-table">
+              <thead>
+                <tr>
+                  <th>Ukuran Input (n)</th>
+                  <th>Nilai (k)</th>
+                  <th>Jumlah Hasil C(n,k)</th>
+                  <th>Iteratif (µs)</th>
+                  <th>Rekursif (µs)</th>
+                  <th>Selisih (µs)</th>
+                  <th>Lebih Cepat</th>
+                </tr>
+              </thead>
+              <tbody id="benchTableBody">
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">
+                    Belum ada data benchmark. Klik <strong>Jalankan Benchmark</strong>.
+                    <div class="empty-microcopy mt-1">Lihat siapa yang lebih cepat: Iteratif atau Rekursif?</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 7. ANALISIS ===================== -->
+      <section id="section-analisis" class="page-section">
+        <div class="mb-3">
+          <span class="section-kicker k-indigo"><i class="bi bi-cpu-fill"></i> Ringkasan Kompleksitas</span>
+        </div>
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="lab-card border-top-iteratif h-100">
+              <span class="badge-iteratif mb-2">✦ Kombinasi Iteratif</span>
+              <h2 class="card-title mb-2">Analisis Kompleksitas</h2>
+              <ul class="small text-muted mb-0 ps-3">
+                <li class="mb-1"><strong>Waktu:</strong> <code>O(k · C(n, k))</code> karena perulangan berjalan sebanyak kombinasi yang terbentuk.</li>
+                <li class="mb-1"><strong>Ruang:</strong> <code>O(k)</code> untuk array indeks aktif.</li>
+                <li class="mb-1"><strong>Kelebihan:</strong> Tanpa overhead <em>call stack</em> dan aman dari <em>stack overflow</em>.</li>
+                <li><strong>Kekurangan:</strong> Pembaruan indeks dari kanan perlu dibaca lebih teliti.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="lab-card border-top-rekursif h-100">
+              <span class="badge-rekursif mb-2">◆ Kombinasi Rekursif</span>
+              <h2 class="card-title mb-2">Analisis Kompleksitas</h2>
+              <ul class="small text-muted mb-0 ps-3">
+                <li class="mb-1"><strong>Waktu:</strong> <code>O(k · C(n, k))</code> dengan cabang dipangkas oleh <code>batas = n - (k - depth)</code>.</li>
+                <li class="mb-1"><strong>Ruang:</strong> <code>O(k)</code> untuk kedalaman <em>call stack</em> + array pilihan.</li>
+                <li class="mb-1"><strong>Kelebihan:</strong> Intuitif dan mudah digambarkan sebagai pohon keputusan.</li>
+                <li><strong>Kekurangan:</strong> Membawa beban pemanggilan fungsi berulang.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-card card-accent-sky">
+          <h3 class="card-title mb-2">Catatan Topik &amp; Identitas Kelompok</h3>
+          <p class="small text-muted mb-3">
+            Walaupun daftar topik umum menulis <code>Generate Permutasi/Kombinasi</code> dengan label <code>O(n!)</code>,
+            proyek ini berfokus pada <strong>Kombinasi anggota kelompok</strong> (Topik #186).
+            Kompleksitas aktual yang berlaku adalah <strong><code>O(k · C(n, k))</code></strong>, bukan <code>O(n!)</code>.
+          </p>
+          <div class="row g-2 small">
+            <div class="col-md-4"><div class="info-tile"><strong>Kelas:</strong> IF-49-12</div></div>
+            <div class="col-md-4"><div class="info-tile"><strong>Anggota 1:</strong> Najla Khalisya (10312500327)</div></div>
+            <div class="col-md-4"><div class="info-tile"><strong>Anggota 2:</strong> M. Andra Putra W. (103012500242)</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="klastra-footer">
+      <div class="footer-inner">
+        <div>
+          <strong class="text-main">Klastra ✦</strong> — Tubes AKA IF-49-12 • Topik #186
+        </div>
+        <div class="footer-links">
+          <button type="button" data-goto="beranda">Beranda</button>
+          <button type="button" data-goto="materi">Teori</button>
+          <button type="button" data-goto="dataset">Dataset</button>
+          <button type="button" data-goto="simulasi">Simulasi</button>
+          <button type="button" data-goto="visualisasi">Visualisasi</button>
+          <button type="button" data-goto="benchmark">Benchmark</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: Welcome Popup (muncul sekali) -->
+  <div class="modal fade klastra-modal" id="welcomeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-2">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold">Selamat Datang di Klastra ✦</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body small text-muted">
+          Simulator pembentukan kelompok berbasis dataset <code>StudentsPerformance.csv</code> untuk membandingkan
+          <strong>Kombinasi Iteratif vs Rekursif</strong>, melihat <strong>trace langkah asli dari Go</strong>,
+          dan menjalankan <strong>benchmark waktu eksekusi</strong>.
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" id="btnWelcomeSkip" class="btn btn-soft-neutral btn-pill btn-sm" data-bs-dismiss="modal">
+            Jangan tampilkan lagi
+          </button>
+          <button type="button" class="btn btn-teal btn-pill btn-sm px-3" data-bs-dismiss="modal" data-goto="simulasi">
+            Buka Simulasi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Rumus & Kompleksitas -->
+  <div class="modal fade klastra-modal" id="formulaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-2">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold">Rumus &amp; Kompleksitas</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body small">
+          <div class="formula-box text-center mb-2">
+            <div class="math-formula is-teal">
+              <span>Kombinasi: C(n, k)</span>
+              <span>=</span>
+              <span class="frac">
+                <span class="frac-top">n!</span>
+                <span class="frac-bottom">k! &middot; (n &minus; k)!</span>
+              </span>
+            </div>
+          </div>
+          <div class="formula-box text-center mb-3">
+            <div class="math-formula">
+              <span>Permutasi: P(n, k)</span>
+              <span>=</span>
+              <span class="frac">
+                <span class="frac-top">n!</span>
+                <span class="frac-bottom">(n &minus; k)!</span>
+              </span>
+            </div>
+          </div>
+          <p class="text-muted mb-2">
+            <strong>Kompleksitas Waktu:</strong> <code>O(k · C(n, k))</code> untuk kedua metode kombinasi.
+          </p>
+          <p class="text-muted mb-0">
+            <strong>Kompleksitas Ruang:</strong> Iteratif memakai <code>O(k)</code> tanpa call stack;
+            Rekursif memakai <code>O(k)</code> untuk array pilihan dan kedalaman call stack.
+          </p>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-indigo btn-pill btn-sm px-3" data-bs-dismiss="modal">Mengerti</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Konfirmasi Reset Simulasi -->
+  <div class="modal fade klastra-modal" id="confirmResetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content p-2">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold">Reset Simulasi?</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body small text-muted">
+          Semua hasil kombinasi dan waktu eksekusi pada layar akan dibersihkan.
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-soft-neutral btn-pill btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="button" id="btnConfirmResetSim" class="btn btn-indigo btn-pill btn-sm">Ya, Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/trace.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/analisis.js"></script>
+
+  <!-- ===================== MODAL DETAIL ATRIBUT SISWA ===================== -->
+  <div class="modal fade klastra-modal" id="studentDetailModal" tabindex="-1" aria-labelledby="studentDetailTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="section-kicker k-teal mb-1"><i class="bi bi-person-badge-fill"></i> Detail Data Asli CSV</span>
+            <h5 class="modal-title mb-0" id="studentDetailTitle">Student 001</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-3" id="studentDetailSubtitle">
+            Student ID dibuat sistem untuk memudahkan identifikasi; seluruh atribut di bawah berasal langsung dari dataset CSV.
+          </p>
+          <div class="student-detail-grid" id="studentDetailBody"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-pill btn-soft-neutral px-3" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
