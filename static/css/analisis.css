@@ -1,0 +1,506 @@
+/* =========================================================
+   Klastra — Halaman Analisis Kompleksitas (Compact & Playful)
+   Palette: Soft Pastel Mint, Lavender, Sky & Warm Cream
+   ========================================================= */
+
+.anl-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Header Ringkas */
+.anl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.anl-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--indigo-tint);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  color: var(--indigo-dark);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.anl-title {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.anl-sub {
+  margin: 0.18rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/* Grid 2 Kartu Kompleksitas */
+.anl-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.anl-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 1.35rem 1.4rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.anl-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+
+.anl-card.iter {
+  background: linear-gradient(155deg, rgba(239, 252, 249, 0.95) 0%, var(--surface-solid) 65%);
+  border-top: 4px solid var(--teal);
+}
+
+.anl-card.rec {
+  background: linear-gradient(155deg, rgba(245, 242, 255, 0.95) 0%, var(--surface-solid) 65%);
+  border-top: 4px solid var(--indigo);
+}
+
+.anl-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.anl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.anl-badge.mint {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.anl-badge.lav {
+  background: var(--indigo-soft);
+  color: var(--indigo-dark);
+}
+
+.anl-badge.sky {
+  background: var(--sky-soft);
+  color: var(--sky);
+}
+
+.anl-badge.pink {
+  background: var(--pink-soft);
+  color: var(--pink-text);
+}
+
+.anl-card-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+/* Kotak Rumus Vertikal */
+.anl-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.anl-formula-box {
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 0.78rem 0.7rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  overflow-x: auto;
+}
+
+.anl-formula-lbl {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.anl-math {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.anl-math-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  white-space: nowrap;
+}
+
+.anl-math-sub {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.anl-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  font-size: 0.88em;
+  vertical-align: middle;
+}
+
+.anl-frac-num {
+  padding: 0 0.3rem 0.16rem;
+  border-bottom: 1.8px solid currentColor;
+}
+
+.anl-frac-den {
+  padding: 0.16rem 0.3rem 0;
+}
+
+/* Kelebihan & Kekurangan Ringkas */
+.anl-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.anl-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-main);
+}
+
+.anl-dot {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+.anl-dot.pro {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.anl-dot.con {
+  background: var(--peach-soft);
+  color: #b45309;
+}
+
+/* Tombol Lihat Penjelasan */
+.anl-toggle-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.anl-toggle-btn:hover {
+  border-color: var(--indigo);
+  background: var(--indigo-tint);
+  color: var(--indigo-dark);
+  transform: translateY(-1px);
+}
+
+.anl-toggle-icon {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.anl-toggle-btn[aria-expanded="true"] .anl-toggle-icon {
+  transform: rotate(180deg);
+}
+
+.anl-more {
+  display: none;
+  padding: 0.8rem 0.95rem;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px dashed var(--border-pastel);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.anl-more.open {
+  display: block;
+  animation: anlPop 0.2s ease;
+}
+
+.anl-more code {
+  font-size: 0.79rem;
+  padding: 0.08rem 0.32rem;
+  border-radius: 6px;
+  background: var(--surface-solid);
+  color: var(--indigo-dark);
+}
+
+/* Kartu Topik & Identitas Kelompok */
+.anl-topic-card {
+  border-radius: 24px;
+  padding: 1.35rem 1.45rem;
+  background: linear-gradient(135deg, rgba(224, 242, 254, 0.72) 0%, rgba(245, 242, 255, 0.75) 55%, rgba(239, 252, 249, 0.85) 100%);
+  border: 1px solid var(--border-pastel);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.anl-topic-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.anl-topic-text {
+  max-width: 60ch;
+}
+
+.anl-topic-text p {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.anl-topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.25rem;
+}
+
+.anl-topic-math {
+  background: var(--surface-solid);
+  border: 1px dashed var(--border-pastel);
+  border-radius: 16px;
+  padding: 0.7rem 1rem;
+  text-align: center;
+}
+
+.anl-vs-actual {
+  color: var(--teal-dark);
+  font-weight: 800;
+}
+
+.anl-vs-old {
+  color: var(--pink-text);
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
+/* Kartu Identitas Anggota dengan Doodle Avatar */
+.anl-team {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.anl-member {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.anl-member:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.anl-avatar {
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.anl-member.najla .anl-avatar {
+  background: linear-gradient(135deg, #f3eeff, #e6fbf7);
+  border: 1.5px solid rgba(167, 139, 250, 0.35);
+}
+
+.anl-member.andra .anl-avatar {
+  background: linear-gradient(135deg, #fff1eb, #e3f4ff);
+  border: 1.5px solid rgba(125, 211, 252, 0.4);
+}
+
+.anl-member:hover .anl-avatar {
+  transform: translateY(-2px) rotate(-4deg) scale(1.06);
+}
+
+.anl-member.andra:hover .anl-avatar {
+  transform: translateY(-2px) rotate(4deg) scale(1.06);
+}
+
+.anl-avatar svg {
+  width: 58px;
+  height: 58px;
+  display: block;
+}
+
+.anl-member-meta {
+  min-width: 0;
+}
+
+.anl-member-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  margin-bottom: 0.24rem;
+}
+
+.anl-member.najla .anl-member-tag {
+  background: var(--indigo-soft);
+  color: var(--indigo-dark);
+}
+
+.anl-member.andra .anl-member-tag {
+  background: var(--sky-soft);
+  color: var(--sky);
+}
+
+.anl-member-name {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.anl-member-nim {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@keyframes anlPop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dark Mode */
+[data-theme="dark"] .anl-card.iter {
+  background: linear-gradient(155deg, rgba(13, 148, 136, 0.16) 0%, var(--surface-solid) 65%);
+}
+
+[data-theme="dark"] .anl-card.rec {
+  background: linear-gradient(155deg, rgba(99, 102, 241, 0.18) 0%, var(--surface-solid) 65%);
+}
+
+[data-theme="dark"] .anl-topic-card {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.15) 0%, rgba(99, 102, 241, 0.15) 55%, rgba(13, 148, 136, 0.15) 100%);
+}
+
+[data-theme="dark"] .anl-member.najla .anl-avatar {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(13, 148, 136, 0.2));
+}
+
+[data-theme="dark"] .anl-member.andra .anl-avatar {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(2, 132, 199, 0.22));
+}
+
+/* Responsive */
+@media (max-width: 820px) {
+  .anl-grid-2,
+  .anl-team {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .anl-card,
+  .anl-topic-card {
+    padding: 1.05rem;
+    border-radius: 20px;
+  }
+
+  .anl-formula-grid {
+    grid-template-columns: 1fr;
+  }
+}

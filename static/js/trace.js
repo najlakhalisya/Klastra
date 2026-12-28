@@ -1,0 +1,1081 @@
+/* =====================================================================
+   Klastra — Visualisasi Satu Fokus (v7, Projector-Friendly)
+   Semua state animasi berasal 100% dari respons /api/trace (backend Go).
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  var BASE_STEP_MS = 1050;
+
+  var stateTrace = {
+    dataTrace: null,
+    indeksLangkah: 0,
+    sedangBerjalan: false,
+    timerId: null,
+    kecepatan: 1,
+    parameterTerakhir: "",
+    poolNodes: [],
+    odoNodes: [],
+    savedChipsCount: 0,
+    treeData: null
+  };
+
+  var KODE_TRACE = {
+    iteratif: [
+      "for i = 0; i < k; i++ { idx[i] = i }",
+      "selesai = false",
+      "for !selesai {",
+      "    simpanKombinasi(data, idx)",
+      "    i = k - 1",
+      "    for i >= 0 && idx[i] == i+n-k { i-- }",
+      "    if i < 0 {",
+      "        selesai = true",
+      "    } else {",
+      "        idx[i]++",
+      "        for j = i + 1; j < k; j++ { idx[j] = idx[j-1] + 1 }",
+      "    }",
+      "}"
+    ],
+    rekursif: [
+      "func kombinasi(start, posisi int) {",
+      "    if posisi == k {",
+      "        simpanKombinasi(terpilih)",
+      "    } else {",
+      "        batas = n - (k - posisi)",
+      "        for i = start; i <= batas; i++ {",
+      "            terpilih[posisi] = data[i]",
+      "            kombinasi(i+1, posisi+1)",
+      "            // kembali (backtrack)",
+      "        }",
+      "    }",
+      "}"
+    ]
+  };
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function escapeHtml(teks) {
+    return String(teks)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function hitungKombinasiMath(n, k) {
+    if (isNaN(n) || isNaN(k) || k < 0 || n < 0 || k > n) return 0;
+    var r = Math.min(k, n - k);
+    var res = 1;
+    for (var i = 1; i <= r; i++) {
+      res = (res * (n - r + i)) / i;
+    }
+    return Math.round(res);
+  }
+
+  function buatInisial(nama) {
+    var s = String(nama || "").trim();
+    if (!s) return "?";
+    var m = s.match(/(\d+)$/);
+    if (m && s.toLowerCase().indexOf("student") !== -1) return m[1].slice(-2);
+    return s.slice(0, 2).toUpperCase();
+  }
+
+  function namaPendek(nama) {
+    var s = String(nama || "").trim();
+    if (s.toLowerCase().indexOf("student ") === 0) return "S-" + s.slice(8);
+    return s;
+  }
+
+  function ambilStudentTerpilihDariDataset(maks) {
+    var baris = document.querySelectorAll("#datasetTableBody tr.row-selected");
+    var hasil = [];
+    for (var i = 0; i < baris.length && hasil.length < maks; i++) {
+      var sel = baris[i].querySelectorAll("td");
+      if (sel && sel.length >= 2) {
+        var teks = (sel[1].textContent || "").trim();
+        if (teks) hasil.push(teks);
+      }
+    }
+    return hasil;
+  }
+
+  /* ---------------- Timer & Speed ---------------- */
+  function getDurasiLangkahMs(aksi) {
+    var faktor = 1;
+    if (aksi === "result" || aksi === "base_case") faktor = 1.45;
+    else if (aksi === "backtrack") faktor = 1.25;
+    else if (aksi === "stop" || aksi === "init") faktor = 1.15;
+    return Math.max(220, Math.round((BASE_STEP_MS * faktor) / stateTrace.kecepatan));
+  }
+
+  function hentikanTimer() {
+    if (stateTrace.timerId !== null) {
+      clearTimeout(stateTrace.timerId);
+      stateTrace.timerId = null;
+    }
+    stateTrace.sedangBerjalan = false;
+  }
+
+  function jadwalkanLangkahBerikutnya() {
+    if (!stateTrace.sedangBerjalan || !stateTrace.dataTrace) return;
+    if (stateTrace.indeksLangkah >= stateTrace.dataTrace.langkah.length - 1) {
+      hentikanTimer();
+      perbaruiStatusTombol();
+      return;
+    }
+    var langkah = stateTrace.dataTrace.langkah[stateTrace.indeksLangkah];
+    stateTrace.timerId = setTimeout(function () {
+      if (!stateTrace.sedangBerjalan) return;
+      renderLangkah(stateTrace.indeksLangkah + 1);
+      jadwalkanLangkahBerikutnya();
+    }, getDurasiLangkahMs(langkah ? langkah.aksi : "update"));
+  }
+
+  /* ---------------- Status Strip ---------------- */
+  function tampilkanPesan(teks, jenis) {
+    var kotak = el("traceAlert");
+    if (!kotak) return;
+    if (!teks) {
+      kotak.className = "viz-status-line";
+      kotak.innerHTML = "<span>Mengikuti trace asli backend Go (<code>/api/trace</code>).</span>";
+      return;
+    }
+    var cls = "viz-status-line";
+    if (jenis === "warning") cls += " is-warning";
+    else if (jenis === "danger") cls += " is-danger";
+    else if (jenis === "done") cls += " is-done";
+    kotak.className = cls;
+    kotak.innerHTML = "<span>" + escapeHtml(teks) + "</span>";
+  }
+
+  function tampilkanFinishCard(data) {
+    var kotak = el("traceAlert");
+    if (!kotak || !data) return;
+    var labelMetode = data.metode === "rekursif" ? "Rekursif" : "Iteratif";
+    var potong = data.terpotong ? " (2000 langkah pertama)" : "";
+    kotak.className = "viz-status-line is-done";
+    kotak.innerHTML =
+      "<span>Selesai (" + labelMetode + "): " + data.total_kombinasi + " kombinasi dari C(" + data.n + "," + data.k + ")" + potong + ".</span>" +
+      '<button type="button" class="btn btn-sm btn-teal btn-pill py-0 px-2" id="btnTraceReplay" style="font-size:0.72rem;">Ulangi</button>';
+    var btnReplay = el("btnTraceReplay");
+    if (btnReplay) btnReplay.addEventListener("click", restartDanPutar);
+  }
+
+  /* ---------------- Persistent DOM Pools ---------------- */
+  function bangunPoolDOM(data) {
+    var poolBox = el("traceElementsContainer");
+    var odoRow = el("vizOdometerRow");
+    var resultsBox = el("traceResultsList");
+
+    stateTrace.poolNodes = [];
+    stateTrace.odoNodes = [];
+    stateTrace.savedChipsCount = 0;
+
+    if (poolBox) {
+      poolBox.innerHTML = "";
+      for (var i = 0; i < data.elemen.length; i++) {
+        var node = document.createElement("div");
+        node.className = "viz-student-node";
+        node.dataset.idx = String(i);
+        node.innerHTML =
+          '<span class="viz-student-pos"></span>' +
+          '<span class="viz-student-avatar">' + escapeHtml(buatInisial(data.elemen[i])) + "</span>" +
+          '<span class="viz-student-name" title="' + escapeHtml(data.elemen[i]) + '">' + escapeHtml(namaPendek(data.elemen[i])) + "</span>" +
+          '<span class="viz-student-idx">idx ' + i + "</span>";
+        poolBox.appendChild(node);
+        stateTrace.poolNodes.push(node);
+      }
+    }
+
+    if (odoRow) {
+      odoRow.innerHTML = "";
+      if (data.metode === "iteratif") {
+        if (data.k === 0) {
+          odoRow.innerHTML = '<span class="text-muted">Nilai k = 0, tidak ada slot indeks yang perlu digeser.</span>';
+        } else {
+          for (var p = 0; p < data.k; p++) {
+            var batas = p + data.n - data.k;
+            var card = document.createElement("div");
+            card.className = "viz-odo-slot";
+            card.dataset.pos = String(p);
+            card.innerHTML =
+              '<span class="viz-odo-head">idx[' + p + "]</span>" +
+              '<span class="viz-odo-number">-</span>' +
+              '<span class="viz-odo-bound-text">maks: ' + batas + "</span>" +
+              '<span class="viz-odo-status-chip">siap</span>' +
+              '<span class="viz-odo-pointer-tag d-none"><i class="bi bi-caret-up-fill"></i> i = ' + p + "</span>";
+            odoRow.appendChild(card);
+            stateTrace.odoNodes.push(card);
+          }
+        }
+      }
+    }
+
+    if (resultsBox) {
+      resultsBox.innerHTML = '<span class="small text-muted">Belum ada kombinasi tersimpan pada langkah ini.</span>';
+    }
+
+    var poolCount = el("vizPoolCount");
+    if (poolCount) poolCount.textContent = data.n + " mahasiswa";
+  }
+
+  /* ---------------- Timeline Markers ---------------- */
+  function bangunTimelineMarkers(data) {
+    var container = el("vizTimelineMarkers");
+    if (!container || !data || !data.langkah || data.langkah.length <= 1) {
+      if (container) container.innerHTML = "";
+      return;
+    }
+    var total = data.langkah.length - 1;
+    var html = "";
+    for (var i = 0; i < data.langkah.length; i++) {
+      var aksi = data.langkah[i].aksi;
+      if (aksi === "result" || aksi === "base_case") {
+        var pct = (i / total) * 100;
+        html +=
+          '<span class="viz-marker-dot' +
+          (data.metode === "rekursif" ? " is-rek" : "") +
+          '" data-step="' + i + '" style="left:' + pct.toFixed(2) + '%"></span>';
+      }
+    }
+    container.innerHTML = html;
+  }
+
+  /* ---------------- Iterative Helper: Pointer i ---------------- */
+  function ekstrakPosisiPointerIteratif(langkah, k) {
+    if (!langkah || k <= 0) return -1;
+    var baris = langkah.baris_kode || 0;
+    var judul = langkah.judul || "";
+    var ket = langkah.penjelasan || "";
+    var m;
+
+    if (baris === 5) return k - 1;
+    if (baris === 6) {
+      m = judul.match(/i\s*=\s*(-?\d+)/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+    if (baris === 7) return -1;
+    if (baris === 9) {
+      m = ket.match(/i\s*=\s*(\d+)/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+    if (baris === 10) {
+      m = judul.match(/idx\[(\d+)\]/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+    if (baris === 11) {
+      m = ket.match(/posisi\s+(\d+)/) || ket.match(/i\s*=\s*(\d+)/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+    return -1;
+  }
+
+  /* ---------------- Accurate "Kenapa" Explanation (Zero Wrong Fallback!) ---------------- */
+  function buatAlasanLangkah(data, langkah, pointerI) {
+    var baris = langkah.baris_kode || 0;
+    var aksi = langkah.aksi || "";
+    var aktif = langkah.indeks_aktif || [];
+
+    if (data.metode === "rekursif") {
+      if (baris === 1) return "Memulai penelusuran pohon keputusan dari akar (start = 0, posisi = 0).";
+      if (baris === 2) return "Mengecek apakah jumlah anggota yang sudah dipilih (posisi) sudah mencapai target k.";
+      if (baris === 3 || aksi === "base_case") return "Base case tercapai (posisi == k), jadi kombinasi lengkap disimpan lalu fungsi kembali ke pemanggil.";
+      if (baris === 4) return "Slot belum penuh (posisi < k), sehingga fungsi harus memilih anggota tambahan pada cabang ini.";
+      if (baris === 5) return "Menghitung batas = n - (k - posisi) agar tidak membuka cabang yang sisa elemennya tidak mencukupi.";
+      if (baris === 6) return "Mencoba setiap kandidat i dalam rentang [start, batas] untuk mengisi slot posisi saat ini.";
+      if (baris === 7) return "Menyimpan kandidat terpilih ke terpilih[posisi] sebelum turun ke level rekursi berikutnya.";
+      if (baris === 8) return "Memanggil kombinasi(i+1, posisi+1) agar anggota berikutnya selalu dipilih setelah indeks i (menghindari duplikasi).";
+      if (baris === 9 || aksi === "backtrack") return "Semua cabang dari kandidat ini selesai ditelusuri, sehingga fungsi kembali untuk mencoba kandidat berikutnya.";
+      if (baris === 12 || aksi === "stop") return "Seluruh cabang rekursi selesai dan call stack sudah kosong; semua C(n,k) kombinasi ditemukan.";
+      return "Melanjutkan proses rekursi sesuai state aktif pada langkah ini.";
+    }
+
+    // ITERATIF
+    if (baris === 1) {
+      return data.k === 0
+        ? "Karena k = 0, hanya ada satu kombinasi yaitu himpunan kosong []."
+        : "Mengisi indeks awal idx[0..k-1] dengan nilai terkecil secara berurutan.";
+    }
+    if (baris === 2) return "Menyiapkan penanda selesai = false supaya perulangan utama berjalan hingga semua kombinasi habis.";
+    if (baris === 3) return "Karena selesai masih bernilai false, perulangan dilanjutkan untuk memproses kombinasi berikutnya.";
+    if (baris === 4 || aksi === "result") return "Indeks saat ini unik dan terurut menaik, sehingga valid disimpan sebagai kombinasi leksikografis berikutnya.";
+    if (baris === 5) return "Pencarian selalu dimulai dari indeks paling kanan (i = k - 1) agar urutan berubah seminimal mungkin.";
+    if (baris === 6) {
+      if (pointerI >= 0) {
+        var batas = pointerI + data.n - data.k;
+        var val = aktif[pointerI];
+        return val === batas
+          ? "idx[" + pointerI + "] = " + val + " sudah sama dengan batas maks (" + batas + "), jadi pointer i digeser ke kiri."
+          : "idx[" + pointerI + "] = " + val + " masih kurang dari batas maks (" + batas + "), sehingga posisi ini bisa dinaikkan.";
+      }
+      return "Membandingkan idx[i] dengan batas maksimum i + n - k untuk mencari posisi yang masih bisa dinaikkan.";
+    }
+    if (baris === 7) return "Nilai i = -1 artinya semua posisi sudah mencapai batas maksimum dan tidak ada kombinasi tersisa.";
+    if (baris === 8 || aksi === "stop") return "Mengubah selesai = true agar perulangan berhenti rapi setelah seluruh C(n,k) kombinasi terbentuk.";
+    if (baris === 9) return "Karena i >= 0, masih ada posisi yang bisa dinaikkan untuk membentuk kombinasi berikutnya.";
+    if (baris === 10) return "Menaikkan idx[i] sebesar 1 untuk berpindah ke kombinasi leksikografis terkecil berikutnya.";
+    if (baris === 11) return "Merapikan indeks di sebelah kanan (idx[j] = idx[j-1] + 1) agar tidak ada duplikasi maupun kombinasi yang terlewat.";
+    return "Melanjutkan proses iterasi odometer sesuai indeks aktif saat ini.";
+  }
+
+  /* ---------------- Recursive Tree Reconstruction From Trace ---------------- */
+  function bangunPohonRekursi(data) {
+    if (!data || data.metode !== "rekursif") return null;
+
+    var nodes = [];
+    var edges = [];
+    var stepStates = new Array(data.langkah.length);
+
+    nodes.push({
+      id: 0,
+      parentId: -1,
+      children: [],
+      depth: 0,
+      label: "komb(0,0)",
+      sub: "root",
+      createdAt: 0,
+      isBaseCase: false,
+      baseAt: -1
+    });
+
+    var stackIds = [0];
+    var activeBacktrackEdge = -1;
+
+    for (var i = 0; i < data.langkah.length; i++) {
+      var st = data.langkah[i];
+      activeBacktrackEdge = -1;
+
+      if (st.aksi === "call" && st.baris_kode === 7) {
+        var parentId = stackIds[stackIds.length - 1];
+        var pIdx = st.posisi_periksa;
+        var pNama = pIdx >= 0 && pIdx < data.elemen.length ? namaPendek(data.elemen[pIdx]) : "?";
+        var newId = nodes.length;
+        nodes.push({
+          id: newId,
+          parentId: parentId,
+          children: [],
+          depth: stackIds.length,
+          label: pNama,
+          sub: "idx " + pIdx,
+          createdAt: i,
+          isBaseCase: false,
+          baseAt: -1
+        });
+        nodes[parentId].children.push(newId);
+        edges.push({ id: edges.length, from: parentId, to: newId, createdAt: i });
+        stackIds.push(newId);
+      } else if (st.aksi === "call" && st.baris_kode === 8) {
+        var cur = nodes[stackIds[stackIds.length - 1]];
+        var mCall = (st.judul || "").match(/kombinasi\(([^)]+)\)/);
+        if (cur && mCall) cur.sub = "(" + mCall[1].replace(/\s+/g, "") + ")";
+      } else if (st.aksi === "base_case") {
+        var leaf = nodes[stackIds[stackIds.length - 1]];
+        if (leaf) {
+          leaf.isBaseCase = true;
+          leaf.baseAt = i;
+        }
+      } else if (st.aksi === "backtrack") {
+        var poppedId = stackIds.length > 1 ? stackIds.pop() : stackIds[0];
+        for (var e = 0; e < edges.length; e++) {
+          if (edges[e].to === poppedId) {
+            activeBacktrackEdge = e;
+            break;
+          }
+        }
+      }
+
+      stepStates[i] = {
+        activeNodeId: stackIds[stackIds.length - 1],
+        activePath: stackIds.slice(),
+        backtrackEdgeId: activeBacktrackEdge
+      };
+    }
+
+    var nodeW = 70;
+    var nodeH = 34;
+    var gapX = 12;
+    var gapY = 50;
+    var padX = 18;
+    var padY = 16;
+
+    function hitungLebar(id) {
+      var n = nodes[id];
+      if (!n.children.length) {
+        n.subtreeW = nodeW;
+        return nodeW;
+      }
+      var sum = 0;
+      for (var c = 0; c < n.children.length; c++) {
+        sum += hitungLebar(n.children[c]) + (c > 0 ? gapX : 0);
+      }
+      n.subtreeW = Math.max(nodeW, sum);
+      return n.subtreeW;
+    }
+
+    function tetapkanPosisi(id, leftX) {
+      var n = nodes[id];
+      n.x = leftX + n.subtreeW / 2;
+      n.y = padY + n.depth * gapY + nodeH / 2;
+      if (n.children.length) {
+        var totalW = 0;
+        for (var c = 0; c < n.children.length; c++) {
+          totalW += nodes[n.children[c]].subtreeW + (c > 0 ? gapX : 0);
+        }
+        var curX = leftX + (n.subtreeW - totalW) / 2;
+        for (var c2 = 0; c2 < n.children.length; c2++) {
+          var cid = n.children[c2];
+          tetapkanPosisi(cid, curX);
+          curX += nodes[cid].subtreeW + gapX;
+        }
+      }
+    }
+
+    hitungLebar(0);
+    tetapkanPosisi(0, padX);
+
+    var maxDepth = 0;
+    for (var d = 0; d < nodes.length; d++) {
+      if (nodes[d].depth > maxDepth) maxDepth = nodes[d].depth;
+    }
+
+    return {
+      nodes: nodes,
+      edges: edges,
+      stepStates: stepStates,
+      nodeW: nodeW,
+      nodeH: nodeH,
+      svgW: Math.max(460, Math.ceil(nodes[0].subtreeW + padX * 2)),
+      svgH: Math.max(190, padY * 2 + (maxDepth + 1) * gapY)
+    };
+  }
+
+  function renderPohonRekursiSVG(data, stepIndex) {
+    var svg = el("vizTreeSvg");
+    var viewport = el("vizTreeViewport");
+    var tree = stateTrace.treeData;
+    if (!svg || !tree) return;
+
+    if (svg.dataset.builtKey !== stateTrace.parameterTerakhir) {
+      svg.dataset.builtKey = stateTrace.parameterTerakhir;
+      svg.setAttribute("viewBox", "0 0 " + tree.svgW + " " + tree.svgH);
+      svg.setAttribute("width", String(tree.svgW));
+      svg.setAttribute("height", String(tree.svgH));
+
+      var html = "<g>";
+      for (var e = 0; e < tree.edges.length; e++) {
+        var edge = tree.edges[e];
+        var p = tree.nodes[edge.from];
+        var ch = tree.nodes[edge.to];
+        var y1 = p.y + tree.nodeH / 2;
+        var y2 = ch.y - tree.nodeH / 2;
+        var cy = (y1 + y2) / 2;
+        html += '<path id="viz-edge-' + edge.id + '" class="viz-tree-edge" d="M ' + p.x + " " + y1 + " C " + p.x + " " + cy + ", " + ch.x + " " + cy + ", " + ch.x + " " + y2 + '"></path>';
+      }
+      html += "</g><g>";
+      for (var i = 0; i < tree.nodes.length; i++) {
+        var nd = tree.nodes[i];
+        var x0 = nd.x - tree.nodeW / 2;
+        var y0 = nd.y - tree.nodeH / 2;
+        html +=
+          '<g id="viz-node-' + nd.id + '" class="viz-tree-node is-future">' +
+          '<rect class="node-halo" x="' + (x0 - 4) + '" y="' + (y0 - 4) + '" width="' + (tree.nodeW + 8) + '" height="' + (tree.nodeH + 8) + '" rx="12"></rect>' +
+          '<rect class="node-box" x="' + x0 + '" y="' + y0 + '" width="' + tree.nodeW + '" height="' + tree.nodeH + '" rx="10"></rect>' +
+          '<text class="node-label" x="' + nd.x + '" y="' + (nd.y - 1) + '">' + escapeHtml(nd.label) + "</text>" +
+          '<text class="node-sub" x="' + nd.x + '" y="' + (nd.y + 11) + '">' + escapeHtml(nd.sub) + "</text>" +
+          "</g>";
+      }
+      html += "</g>";
+      svg.innerHTML = html;
+    }
+
+    var st = tree.stepStates[stepIndex];
+    if (!st) return;
+    var pathSet = {};
+    for (var k = 0; k < st.activePath.length; k++) pathSet[st.activePath[k]] = true;
+
+    for (var ni = 0; ni < tree.nodes.length; ni++) {
+      var node = tree.nodes[ni];
+      var gNode = el("viz-node-" + node.id);
+      if (!gNode) continue;
+      var cls = "viz-tree-node";
+      if (node.createdAt > stepIndex) {
+        cls += " is-future";
+      } else if (node.isBaseCase && node.baseAt <= stepIndex) {
+        cls += node.id === st.activeNodeId ? " is-base is-active" : " is-base";
+      } else if (node.id === st.activeNodeId && data.langkah[stepIndex].aksi === "backtrack") {
+        cls += " is-backtrack is-active";
+      } else if (node.id === st.activeNodeId) {
+        cls += " is-active";
+      } else if (pathSet[node.id]) {
+        cls += " is-on-path";
+      } else {
+        cls += " is-done";
+      }
+      gNode.setAttribute("class", cls);
+    }
+
+    for (var ei = 0; ei < tree.edges.length; ei++) {
+      var ed = tree.edges[ei];
+      var gEdge = el("viz-edge-" + ed.id);
+      if (!gEdge) continue;
+      var eCls = "viz-tree-edge";
+      if (ed.createdAt > stepIndex) eCls += " opacity-0";
+      else if (ei === st.backtrackEdgeId) eCls += " is-backtrack";
+      else if (pathSet[ed.from] && pathSet[ed.to]) {
+        var toNode = tree.nodes[ed.to];
+        eCls += toNode && toNode.isBaseCase && toNode.baseAt <= stepIndex ? " is-base-case" : " is-active-path";
+      } else eCls += " is-visited";
+      gEdge.setAttribute("class", eCls);
+    }
+
+    var activeNode = tree.nodes[st.activeNodeId];
+    if (viewport && activeNode) {
+      viewport.scrollTo({
+        left: Math.max(0, activeNode.x - viewport.clientWidth / 2),
+        top: Math.max(0, activeNode.y - viewport.clientHeight / 2),
+        behavior: prefersReducedMotion() ? "auto" : "smooth"
+      });
+    }
+  }
+
+  /* ---------------- Code Panel ---------------- */
+  function renderPanelKode(metode, barisAktif) {
+    var panel = el("traceCodePanel");
+    var lbl = el("vizCodeAlgoLabel");
+    if (lbl) lbl.textContent = metode === "rekursif" ? "Rekursif • Pseudocode Ringkas" : "Iteratif • Pseudocode Ringkas";
+    if (!panel) return;
+    var daftarBaris = KODE_TRACE[metode] || KODE_TRACE.iteratif;
+    var html = "";
+    for (var i = 0; i < daftarBaris.length; i++) {
+      var nomor = i + 1;
+      var aktif = nomor === barisAktif;
+      var kelas = "trace-code-line" + (aktif ? (metode === "rekursif" ? " is-active is-rek" : " is-active") : "");
+      html +=
+        '<div class="' + kelas + '"' + (aktif ? ' data-active-line="1"' : "") + ">" +
+        '<span class="trace-code-ln">' + nomor + "</span>" +
+        "<span>" + escapeHtml(daftarBaris[i]) + "</span>" +
+        "</div>";
+    }
+    panel.innerHTML = html;
+    var activeLine = panel.querySelector('[data-active-line="1"]');
+    if (activeLine) {
+      panel.scrollTo({
+        top: Math.max(0, activeLine.offsetTop - panel.clientHeight / 2 + 18),
+        behavior: prefersReducedMotion() ? "auto" : "smooth"
+      });
+    }
+  }
+
+  /* ---------------- Render Main Step ---------------- */
+  function renderLangkah(indeks) {
+    var data = stateTrace.dataTrace;
+    if (!data || !data.langkah || data.langkah.length === 0) return;
+
+    if (indeks < 0) indeks = 0;
+    if (indeks >= data.langkah.length) indeks = data.langkah.length - 1;
+    stateTrace.indeksLangkah = indeks;
+
+    var langkah = data.langkah[indeks];
+    var aktif = langkah.indeks_aktif || [];
+    var totalLangkah = data.langkah.length;
+    var isRek = data.metode === "rekursif";
+    var persen = Math.round(((indeks + 1) / totalLangkah) * 100);
+    var nomorBaris = langkah.baris_kode || 0;
+    var pointerI = !isRek ? ekstrakPosisiPointerIteratif(langkah, data.k) : -1;
+
+    var elCounter = el("traceStepCounter");
+    var elProgress = el("traceProgressBar");
+    var elSlider = el("traceStepSlider");
+    var elSavedCount = el("vizSavedCount");
+    var elTotalComb = el("traceTotalComb");
+    var savedTabBadge = el("vizSavedCountBadge");
+    var elSourceBadge = el("traceSourceBadge");
+
+    if (elCounter) elCounter.textContent = (indeks + 1) + " / " + totalLangkah;
+    if (elProgress) {
+      elProgress.style.width = persen + "%";
+      elProgress.className = "viz-timeline-fill" + (isRek ? " is-rek" : "");
+      elProgress.setAttribute("aria-valuenow", String(persen));
+    }
+    if (elSlider) {
+      elSlider.max = String(totalLangkah - 1);
+      elSlider.value = String(indeks);
+      elSlider.disabled = false;
+    }
+
+    var markers = document.querySelectorAll("#vizTimelineMarkers .viz-marker-dot");
+    for (var m = 0; m < markers.length; m++) {
+      var mStep = parseInt(markers[m].getAttribute("data-step"), 10);
+      markers[m].classList.toggle("is-passed", mStep <= indeks);
+    }
+
+    var savedList = langkah.hasil_sementara || [];
+    if (elSavedCount) elSavedCount.textContent = String(savedList.length);
+    if (elTotalComb) elTotalComb.textContent = String(data.total_kombinasi);
+    if (savedTabBadge) {
+      savedTabBadge.textContent = savedList.length + " / " + data.total_kombinasi;
+      savedTabBadge.className = "viz-tab-count" + (isRek ? " is-rek" : "");
+    }
+
+    if (elSourceBadge) {
+      if (data.sumber_elemen === "dataset") {
+        elSourceBadge.textContent = "Sumber: Dataset terpilih";
+        elSourceBadge.className = "badge rounded-pill badge-iteratif";
+      } else {
+        elSourceBadge.textContent = "Sumber: Label default (A–H)";
+        elSourceBadge.className = "badge rounded-pill bg-light text-dark border";
+      }
+    }
+
+    // Update Student Cards (satu fokus: warna + nomor posisi + naik halus!)
+    for (var i = 0; i < stateTrace.poolNodes.length; i++) {
+      var node = stateTrace.poolNodes[i];
+      var posIdx = aktif.indexOf(i);
+      var isSelected = posIdx !== -1;
+      var isChecking = langkah.posisi_periksa === i;
+
+      var cls = "viz-student-node";
+      if (isSelected) cls += isRek ? " is-selected-rek" : " is-selected-iter";
+      else if (aktif.length > 0 && !isChecking) cls += " is-dimmed";
+      if (isChecking) cls += " is-checking";
+      node.className = cls;
+
+      var posBadge = node.querySelector(".viz-student-pos");
+      if (posBadge) {
+        if (isSelected) posBadge.textContent = "pos " + (posIdx + 1);
+        else if (isChecking) posBadge.textContent = "cek";
+        else posBadge.textContent = "";
+      }
+    }
+
+    if (!isRek) {
+      updateOdometerIteratif(data, langkah, pointerI);
+    } else {
+      renderPohonRekursiSVG(data, indeks);
+      updateCallStackRekursif(data, langkah);
+    }
+
+    // One clear explanation sentence + accurate "Kenapa"
+    var elJudul = el("traceStepTitle");
+    var elDesc = el("traceStepDesc");
+    var elBadge = el("traceActionBadge");
+    var elLineBadge = el("traceLineBadge");
+    var elEduCompact = el("vizEduCompact");
+
+    if (elJudul) elJudul.textContent = langkah.judul;
+    if (elDesc) elDesc.textContent = langkah.penjelasan;
+    if (elBadge) {
+      elBadge.textContent = langkah.aksi.toUpperCase();
+      elBadge.className = "badge rounded-pill trace-badge-" + langkah.aksi;
+    }
+    if (elLineBadge) {
+      elLineBadge.textContent = nomorBaris > 0 ? "Baris " + nomorBaris : "Baris -";
+    }
+    if (elEduCompact) {
+      elEduCompact.innerHTML = "<strong>Kenapa:</strong> " + escapeHtml(buatAlasanLangkah(data, langkah, pointerI));
+    }
+
+    updateSavedCombinations(data, savedList);
+    renderPanelKode(data.metode, nomorBaris);
+
+    if (langkah.aksi === "stop") tampilkanFinishCard(data);
+    perbaruiStatusTombol();
+  }
+
+  function updateOdometerIteratif(data, langkah, pointerI) {
+    var infoEl = el("vizIterPointerInfo");
+    if (infoEl) infoEl.textContent = pointerI >= 0 ? "i = " + pointerI : "i: -";
+
+    var aktif = langkah.indeks_aktif || [];
+    var baris = langkah.baris_kode || 0;
+
+    for (var p = 0; p < stateTrace.odoNodes.length; p++) {
+      var card = stateTrace.odoNodes[p];
+      var val = p < aktif.length ? aktif[p] : -1;
+      var batas = p + data.n - data.k;
+      var isMentok = val === batas && (baris === 6 || baris === 5);
+      var isPointer = p === pointerI;
+      var isBumped = baris === 10 && p === pointerI;
+      var isSwept = baris === 11 && pointerI >= 0 && p > pointerI;
+
+      var cls = "viz-odo-slot";
+      if (isPointer) cls += " is-pointer";
+      if (isMentok && baris === 6) cls += " is-mentok";
+      if (isBumped) cls += " is-bumped";
+      if (isSwept) cls += " is-swept";
+      card.className = cls;
+
+      var numEl = card.querySelector(".viz-odo-number");
+      var statusEl = card.querySelector(".viz-odo-status-chip");
+      var ptrTag = card.querySelector(".viz-odo-pointer-tag");
+
+      if (numEl) numEl.textContent = val >= 0 ? String(val) : "-";
+      if (statusEl) {
+        if (langkah.aksi === "result") statusEl.textContent = "tersimpan";
+        else if (isBumped) statusEl.textContent = "naik +1";
+        else if (isSwept) statusEl.textContent = "dirapikan";
+        else if (val === batas && baris === 6) statusEl.textContent = "mentok";
+        else if (isPointer && baris === 6) statusEl.textContent = "bisa naik";
+        else if (isPointer) statusEl.textContent = "diperiksa";
+        else statusEl.textContent = val === batas ? "di batas" : "aman";
+      }
+      if (ptrTag) ptrTag.classList.toggle("d-none", !isPointer);
+    }
+  }
+
+  function updateCallStackRekursif(data, langkah) {
+    var stack = langkah.stack_panggilan || [];
+    var depthBadge = el("vizRekDepthBadge");
+    var depthFill = el("vizDepthFill");
+    var stackBox = el("traceCallStack");
+
+    if (depthBadge) depthBadge.textContent = "Kedalaman: " + stack.length + " / " + data.k;
+    if (depthFill) depthFill.style.width = (data.k > 0 ? Math.min(100, Math.round((stack.length / data.k) * 100)) : 0) + "%";
+    if (stackBox) {
+      if (stack.length === 0) {
+        stackBox.innerHTML = '<span class="text-muted" style="font-size:0.74rem;">kosong</span>';
+      } else {
+        var html = "";
+        for (var s = stack.length - 1; s >= 0; s--) {
+          html += '<div class="viz-stack-frame' + (s === stack.length - 1 ? " is-top" : "") + '">' + escapeHtml(stack[s]) + "</div>";
+        }
+        stackBox.innerHTML = html;
+      }
+    }
+  }
+
+  function updateSavedCombinations(data, savedList) {
+    var box = el("traceResultsList");
+    if (!box) return;
+    if (savedList.length === 0) {
+      box.innerHTML = '<span class="small text-muted">Belum ada kombinasi tersimpan pada langkah ini.</span>';
+      stateTrace.savedChipsCount = 0;
+      return;
+    }
+    var isRek = data.metode === "rekursif";
+    if (stateTrace.savedChipsCount > 0 && savedList.length >= stateTrace.savedChipsCount) {
+      var prevNewest = box.querySelector(".is-newest");
+      if (prevNewest && savedList.length > stateTrace.savedChipsCount) prevNewest.classList.remove("is-newest");
+      for (var j = stateTrace.savedChipsCount; j < savedList.length; j++) {
+        var chip = document.createElement("span");
+        chip.className = "result-chip-item " + (isRek ? "chip-rek" : "chip-iter") + (j === savedList.length - 1 ? " is-newest" : "");
+        chip.textContent = (j + 1) + ". " + savedList[j];
+        box.appendChild(chip);
+      }
+      stateTrace.savedChipsCount = savedList.length;
+      box.scrollTop = box.scrollHeight;
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < savedList.length; i++) {
+      html +=
+        '<span class="result-chip-item ' +
+        (isRek ? "chip-rek" : "chip-iter") +
+        (i === savedList.length - 1 ? " is-newest" : "") +
+        '">' + (i + 1) + ". " + escapeHtml(savedList[i]) + "</span>";
+    }
+    box.innerHTML = html;
+    stateTrace.savedChipsCount = savedList.length;
+  }
+
+  function perbaruiPreviewModeDanRumus() {
+    var inputMetode = el("traceMethod");
+    var inputN = el("traceInputN");
+    var inputK = el("traceInputK");
+    var metode = inputMetode ? inputMetode.value : "iteratif";
+    var nVal = inputN ? parseInt(inputN.value, 10) : 5;
+    var kVal = inputK ? parseInt(inputK.value, 10) : 3;
+
+    var iterView = el("vizIteratifView");
+    var rekView = el("vizRekursifView");
+    var formula = el("vizFormulaPreview");
+    var isRek = metode === "rekursif";
+
+    if (iterView) iterView.classList.toggle("d-none", isRek);
+    if (rekView) rekView.classList.toggle("d-none", !isRek);
+    if (formula) {
+      formula.textContent =
+        !isNaN(nVal) && !isNaN(kVal) && nVal >= 1 && nVal <= 8 && kVal >= 0 && kVal <= nVal
+          ? "C(" + nVal + "," + kVal + ") = " + hitungKombinasiMath(nVal, kVal)
+          : "C(n,k) tidak valid";
+    }
+  }
+
+  function perbaruiStatusTombol() {
+    var btnPlay = el("btnTracePlayPause");
+    var playIcon = el("vizPlayIcon");
+    var playLabel = el("vizPlayLabel");
+    var btnReset = el("btnTraceReset");
+    var btnPrev = el("btnTracePrev");
+    var btnNext = el("btnTraceNext");
+
+    var punyaData = stateTrace.dataTrace !== null && stateTrace.dataTrace.langkah.length > 0;
+    var diAwal = !punyaData || stateTrace.indeksLangkah <= 0;
+    var selesai = punyaData && stateTrace.indeksLangkah >= stateTrace.dataTrace.langkah.length - 1;
+
+    if (btnPlay) btnPlay.classList.toggle("is-playing", stateTrace.sedangBerjalan);
+    if (playIcon) playIcon.className = stateTrace.sedangBerjalan ? "bi bi-pause-fill" : "bi bi-play-fill";
+    if (playLabel) playLabel.textContent = stateTrace.sedangBerjalan ? "Pause" : selesai ? "Replay" : "Play";
+    if (btnReset) btnReset.disabled = !punyaData && !stateTrace.sedangBerjalan;
+    if (btnPrev) btnPrev.disabled = !punyaData || diAwal;
+    if (btnNext) btnNext.disabled = !punyaData || selesai;
+  }
+
+  function ambilInputTrace() {
+    var inputN = el("traceInputN");
+    var inputK = el("traceInputK");
+    var inputMetode = el("traceMethod");
+    var chkDataset = el("traceUseDataset");
+    var nVal = inputN ? parseInt(inputN.value, 10) : 5;
+    var kVal = inputK ? parseInt(inputK.value, 10) : 3;
+    var pakaiDataset = chkDataset ? chkDataset.checked : true;
+    var elemen = [];
+    if (pakaiDataset && !isNaN(nVal) && nVal > 0 && nVal <= 8) {
+      elemen = ambilStudentTerpilihDariDataset(nVal);
+    }
+    return {
+      n: nVal,
+      k: kVal,
+      metode: inputMetode ? inputMetode.value : "iteratif",
+      elemen: elemen
+    };
+  }
+
+  async function muatTraceJikaPerlu() {
+    var input = ambilInputTrace();
+    if (isNaN(input.n) || input.n < 1 || input.n > 8) {
+      tampilkanPesan("Input tidak valid: nilai n untuk visualisasi harus antara 1 sampai 8.", "danger");
+      return false;
+    }
+    if (isNaN(input.k) || input.k < 0 || input.k > input.n) {
+      tampilkanPesan("Input tidak valid: pastikan 0 <= k <= n.", "danger");
+      return false;
+    }
+
+    var kunciParam = input.n + "-" + input.k + "-" + input.metode + "-" + input.elemen.join(",");
+    if (stateTrace.dataTrace && stateTrace.parameterTerakhir === kunciParam) return true;
+
+    tampilkanPesan("Memuat trace dari backend Go (/api/trace)...", "info");
+    try {
+      var res = await fetch("/api/trace", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input)
+      });
+      var json = await res.json();
+      if (!res.ok || !json.langkah || json.langkah.length === 0) {
+        tampilkanPesan(json.error || "Gagal mengambil trace dari backend Go.", "danger");
+        return false;
+      }
+
+      stateTrace.dataTrace = json;
+      stateTrace.parameterTerakhir = kunciParam;
+      stateTrace.indeksLangkah = 0;
+      stateTrace.treeData = json.metode === "rekursif" ? bangunPohonRekursi(json) : null;
+
+      perbaruiPreviewModeDanRumus();
+      bangunPoolDOM(json);
+      bangunTimelineMarkers(json);
+      tampilkanPesan("", "info");
+      return true;
+    } catch (err) {
+      console.error("Trace fetch error:", err);
+      tampilkanPesan("Tidak bisa menghubungi /api/trace. Pastikan server Go berjalan.", "danger");
+      return false;
+    }
+  }
+
+  async function togglePlayPause() {
+    if (stateTrace.sedangBerjalan) {
+      hentikanTimer();
+      tampilkanPesan("Dijeda — pakai Previous/Next atau geser timeline untuk mengamati langkah ini.", "warning");
+      perbaruiStatusTombol();
+      return;
+    }
+    var siap = await muatTraceJikaPerlu();
+    if (!siap) {
+      perbaruiStatusTombol();
+      return;
+    }
+    if (stateTrace.indeksLangkah >= stateTrace.dataTrace.langkah.length - 1) {
+      stateTrace.indeksLangkah = 0;
+      stateTrace.savedChipsCount = 0;
+    }
+    tampilkanPesan("", "info");
+    stateTrace.sedangBerjalan = true;
+    renderLangkah(stateTrace.indeksLangkah);
+    jadwalkanLangkahBerikutnya();
+  }
+
+  function restartDanPutar() {
+    if (!stateTrace.dataTrace) return;
+    hentikanTimer();
+    tampilkanPesan("", "info");
+    stateTrace.indeksLangkah = 0;
+    stateTrace.savedChipsCount = 0;
+    stateTrace.sedangBerjalan = true;
+    renderLangkah(0);
+    jadwalkanLangkahBerikutnya();
+  }
+
+  function langkahMundur() {
+    if (!stateTrace.dataTrace) return;
+    hentikanTimer();
+    tampilkanPesan("", "info");
+    renderLangkah(stateTrace.indeksLangkah - 1);
+  }
+
+  function langkahMaju() {
+    if (!stateTrace.dataTrace) return;
+    hentikanTimer();
+    tampilkanPesan("", "info");
+    renderLangkah(stateTrace.indeksLangkah + 1);
+  }
+
+  function resetVisualisasi() {
+    hentikanTimer();
+    stateTrace.dataTrace = null;
+    stateTrace.indeksLangkah = 0;
+    stateTrace.parameterTerakhir = "";
+    stateTrace.poolNodes = [];
+    stateTrace.odoNodes = [];
+    stateTrace.savedChipsCount = 0;
+    stateTrace.treeData = null;
+
+    var elCounter = el("traceStepCounter");
+    var elProgress = el("traceProgressBar");
+    var elSlider = el("traceStepSlider");
+    var elMarkers = el("vizTimelineMarkers");
+    var elSaved = el("vizSavedCount");
+    var elTotal = el("traceTotalComb");
+    var sTabB = el("vizSavedCountBadge");
+    var elPool = el("traceElementsContainer");
+    var elOdo = el("vizOdometerRow");
+    var elResults = el("traceResultsList");
+    var elTree = el("vizTreeSvg");
+    var elStack = el("traceCallStack");
+    var elDepth = el("vizRekDepthBadge");
+    var elDepthFill = el("vizDepthFill");
+    var elJudul = el("traceStepTitle");
+    var elDesc = el("traceStepDesc");
+    var elBadge = el("traceActionBadge");
+    var elLineBadge = el("traceLineBadge");
+    var elEduC = el("vizEduCompact");
+    var elSourceBadge = el("traceSourceBadge");
+    var elPtr = el("vizIterPointerInfo");
+    var elPoolCount = el("vizPoolCount");
+    var selectMetode = el("traceMethod");
+
+    if (elCounter) elCounter.textContent = "0 / 0";
+    if (elProgress) elProgress.style.width = "0%";
+    if (elSlider) { elSlider.value = "0"; elSlider.max = "0"; elSlider.disabled = true; }
+    if (elMarkers) elMarkers.innerHTML = "";
+    if (elSaved) elSaved.textContent = "0";
+    if (elTotal) elTotal.textContent = "0";
+    if (sTabB) sTabB.textContent = "0 / 0";
+    if (elPoolCount) elPoolCount.textContent = "0";
+    if (elPtr) elPtr.textContent = "i: -";
+    if (elPool) elPool.innerHTML = '<span class="text-muted">Tekan <strong>Play</strong> untuk memulai visualisasi.</span>';
+    if (elOdo) elOdo.innerHTML = '<span class="text-muted">Slot indeks akan tampil saat animasi berjalan.</span>';
+    if (elResults) elResults.innerHTML = '<span class="small text-muted">Belum ada kombinasi tersimpan.</span>';
+    if (elTree) { elTree.innerHTML = ""; delete elTree.dataset.builtKey; }
+    if (elStack) elStack.innerHTML = '<span class="text-muted" style="font-size:0.74rem;">kosong</span>';
+    if (elDepth) elDepth.textContent = "Kedalaman: 0 / 0";
+    if (elDepthFill) elDepthFill.style.width = "0%";
+    if (elJudul) elJudul.textContent = "Siap Memulai";
+    if (elDesc) elDesc.textContent = "Pilih algoritma, tentukan nilai n dan k, lalu tekan Play.";
+    if (elBadge) { elBadge.textContent = "SIAP"; elBadge.className = "badge rounded-pill bg-secondary"; }
+    if (elLineBadge) elLineBadge.textContent = "Baris -";
+    if (elEduC) elEduC.innerHTML = "<strong>Kenapa:</strong> Menunggu visualisasi dimulai.";
+    if (elSourceBadge) {
+      elSourceBadge.textContent = "Menunggu trace";
+      elSourceBadge.className = "badge rounded-pill bg-light text-dark border";
+    }
+
+    perbaruiPreviewModeDanRumus();
+    renderPanelKode(selectMetode ? selectMetode.value : "iteratif", 0);
+    tampilkanPesan("", "info");
+    perbaruiStatusTombol();
+  }
+
+  function inisialisasi() {
+    var btnPlay = el("btnTracePlayPause");
+    if (!btnPlay) return;
+
+    var btnReset = el("btnTraceReset");
+    var btnPrev = el("btnTracePrev");
+    var btnNext = el("btnTraceNext");
+    var slider = el("traceStepSlider");
+    var selectMetode = el("traceMethod");
+    var inputN = el("traceInputN");
+    var inputK = el("traceInputK");
+    var speedBtns = document.querySelectorAll("#vizSpeedGroup .viz-speed-btn");
+
+    btnPlay.addEventListener("click", togglePlayPause);
+    if (btnReset) btnReset.addEventListener("click", resetVisualisasi);
+    if (btnPrev) btnPrev.addEventListener("click", langkahMundur);
+    if (btnNext) btnNext.addEventListener("click", langkahMaju);
+
+    if (slider) {
+      slider.addEventListener("input", function () {
+        if (!stateTrace.dataTrace) return;
+        hentikanTimer();
+        tampilkanPesan("", "info");
+        renderLangkah(parseInt(slider.value, 10));
+      });
+    }
+
+    for (var s = 0; s < speedBtns.length; s++) {
+      speedBtns[s].addEventListener("click", function () {
+        stateTrace.kecepatan = parseFloat(this.getAttribute("data-speed")) || 1;
+        for (var j = 0; j < speedBtns.length; j++) speedBtns[j].classList.toggle("active", speedBtns[j] === this);
+        if (stateTrace.sedangBerjalan) {
+          clearTimeout(stateTrace.timerId);
+          stateTrace.timerId = null;
+          jadwalkanLangkahBerikutnya();
+        }
+      });
+    }
+
+    function onConfigChange() {
+      perbaruiPreviewModeDanRumus();
+      if (!stateTrace.sedangBerjalan && selectMetode) renderPanelKode(selectMetode.value || "iteratif", 0);
+      if (stateTrace.dataTrace) {
+        hentikanTimer();
+        perbaruiStatusTombol();
+      }
+    }
+
+    if (selectMetode) selectMetode.addEventListener("change", onConfigChange);
+    if (inputN) inputN.addEventListener("input", onConfigChange);
+    if (inputK) inputK.addEventListener("input", onConfigChange);
+
+    document.addEventListener("keydown", function (ev) {
+      var section = el("section-visualisasi");
+      if (!section || !section.classList.contains("active")) return;
+      var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "select" || tag === "textarea") return;
+
+      if (ev.code === "Space") { ev.preventDefault(); togglePlayPause(); }
+      else if (ev.code === "ArrowRight") { ev.preventDefault(); langkahMaju(); }
+      else if (ev.code === "ArrowLeft") { ev.preventDefault(); langkahMundur(); }
+      else if (ev.key === "r" || ev.key === "R") { if (stateTrace.dataTrace) { ev.preventDefault(); restartDanPutar(); } }
+    });
+
+    perbaruiPreviewModeDanRumus();
+    renderPanelKode(selectMetode ? selectMetode.value : "iteratif", 0);
+    perbaruiStatusTombol();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", inisialisasi);
+  } else {
+    inisialisasi();
+  }
+})();

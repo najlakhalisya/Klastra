@@ -1,0 +1,461 @@
+/* =====================================================================
+   Klastra — Visualisasi Seimbang (v8)
+   Kode Go selalu terlihat berdampingan • Ukuran pas (tidak kegedean)
+   Identitas visual Klastra (Teal Iteratif / Indigo Rekursif)
+   ===================================================================== */
+
+.viz-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+}
+
+/* ---------- 1. Bar Kontrol Ringkas ---------- */
+.viz-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.7rem;
+  padding: 0.54rem 0.78rem;
+  border-radius: 15px;
+  background: rgba(255, 253, 249, 0.9);
+  border: 1px solid rgba(167, 139, 250, 0.22);
+}
+
+[data-theme="dark"] .viz-toolbar {
+  background: rgba(30, 41, 66, 0.8);
+  border-color: rgba(167, 139, 250, 0.26);
+}
+
+.viz-toolbar-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 0.46rem; }
+.viz-inline-field { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+.viz-inline-field .cute-input { height: 34px; padding: 0.16rem 0.52rem; font-size: 0.82rem; font-weight: 700; border-radius: 10px; }
+.viz-select-algo { min-width: 186px; }
+.viz-input-num { width: 56px; text-align: center; }
+
+.viz-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  height: 34px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  background: var(--indigo-tint);
+  color: var(--text-main);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.viz-switch-pill .form-check-input { margin: 0; cursor: pointer; }
+.viz-toolbar-meta { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+.viz-kpi-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ---------- 2. Bar Pemutar Video ---------- */
+.viz-player-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.72rem;
+  padding: 0.46rem 0.78rem;
+  border-radius: 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+}
+
+.viz-transport-btns { display: inline-flex; align-items: center; gap: 0.28rem; }
+
+.viz-btn-icon {
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.viz-btn-icon:hover:not(:disabled) { background: var(--indigo-tint); border-color: var(--indigo-light); color: var(--indigo-dark); }
+.viz-btn-icon:disabled { opacity: 0.36; cursor: not-allowed; }
+
+.viz-btn-play {
+  height: 31px;
+  padding: 0 0.92rem;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  font-size: 0.79rem;
+  font-weight: 700;
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, var(--teal), var(--indigo));
+  cursor: pointer;
+}
+.viz-btn-play.is-playing { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+
+.viz-timeline-wrap { position: relative; flex: 1 1 180px; padding: 0.32rem 0; min-width: 130px; }
+.viz-timeline-track { position: relative; height: 7px; border-radius: 999px; background: rgba(99, 102, 241, 0.14); }
+.viz-timeline-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0; width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--teal-light), var(--teal), var(--indigo));
+  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.viz-timeline-fill.is-rek { background: linear-gradient(90deg, var(--indigo), var(--indigo-light), var(--teal-light)); }
+.viz-timeline-markers { position: absolute; inset: 0; pointer-events: none; }
+.viz-marker-dot {
+  position: absolute; top: 50%; width: 6px; height: 6px; border-radius: 2px;
+  background: #0d9488; border: 1px solid var(--surface-solid);
+  transform: translate(-50%, -50%) rotate(45deg); opacity: 0.6;
+}
+.viz-marker-dot.is-rek { background: #6366f1; }
+.viz-marker-dot.is-passed { opacity: 1; }
+
+.viz-timeline-slider { position: absolute; left: 0; right: 0; top: -3px; width: 100%; height: 18px; margin: 0; background: transparent !important; cursor: pointer; }
+.viz-timeline-slider::-webkit-slider-runnable-track { background: transparent !important; height: 7px; }
+.viz-timeline-slider::-moz-range-track { background: transparent !important; height: 7px; }
+.viz-timeline-slider::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -3.5px; border: 2px solid var(--surface-solid); background: linear-gradient(135deg, var(--teal), var(--indigo)); }
+
+.viz-step-counter { font-family: "JetBrains Mono", monospace; font-size: 0.76rem; font-weight: 700; color: var(--text-main); min-width: 58px; text-align: center; white-space: nowrap; }
+.viz-speed-group { display: inline-flex; align-items: center; gap: 0.12rem; padding: 0.15rem; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border-subtle); }
+.viz-speed-btn { border: none; background: transparent; color: var(--text-muted); font-family: "JetBrains Mono", monospace; font-size: 0.69rem; font-weight: 700; padding: 0.18rem 0.46rem; border-radius: 999px; cursor: pointer; }
+.viz-speed-btn.active { background: linear-gradient(135deg, var(--teal), var(--indigo)); color: #fff; }
+
+/* ---------- 3. Workspace 2 Kolom Seimbang ---------- */
+.viz-workspace {
+  display: grid;
+  grid-template-columns: 1.32fr 1fr;
+  gap: 0.72rem;
+  align-items: stretch;
+}
+
+.viz-panel {
+  border-radius: 17px;
+  padding: 0.8rem 0.9rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.viz-subhead { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; min-height: 20px; }
+.viz-subhead-title { font-family: "Fredoka", "Plus Jakarta Sans", sans-serif; font-size: 0.84rem; font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 0.34rem; white-space: nowrap; }
+.viz-subhead-note { font-family: "JetBrains Mono", monospace; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.viz-divider { height: 1px; background: var(--border-subtle); }
+
+/* Kartu Mahasiswa — ukuran pas (medium, enak dibaca, tidak kegedean) */
+.viz-pool-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 76px;
+  padding: 0.25rem 0;
+  align-items: center;
+}
+
+.viz-student-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  padding: 0.46rem 0.6rem;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1.8px solid var(--border-subtle);
+  color: var(--text-main);
+  font-family: "JetBrains Mono", monospace;
+  transition:
+    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.36s ease,
+    border-color 0.36s ease,
+    box-shadow 0.36s ease,
+    opacity 0.36s ease;
+}
+
+.viz-student-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #94a3b8;
+  margin-bottom: 0.2rem;
+  transition: background-color 0.32s ease;
+}
+
+.viz-student-name { font-size: 0.8rem; font-weight: 800; line-height: 1.12; text-align: center; }
+.viz-student-idx { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); margin-top: 0.1rem; }
+
+.viz-student-pos {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 0.1rem 0.36rem;
+  border-radius: 999px;
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.viz-student-node.is-dimmed { opacity: 0.45; }
+.viz-student-node.is-selected-iter { background: var(--teal-soft); border-color: var(--teal); color: var(--teal-dark); opacity: 1; transform: translateY(-4px); box-shadow: 0 6px 14px rgba(13, 148, 136, 0.18); }
+.viz-student-node.is-selected-iter .viz-student-avatar { background: var(--teal); }
+.viz-student-node.is-selected-iter .viz-student-pos { background: var(--teal); opacity: 1; transform: scale(1); }
+
+.viz-student-node.is-selected-rek { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo-dark); opacity: 1; transform: translateY(-4px); box-shadow: 0 6px 14px rgba(99, 102, 241, 0.18); }
+.viz-student-node.is-selected-rek .viz-student-avatar { background: var(--indigo); }
+.viz-student-node.is-selected-rek .viz-student-pos { background: var(--indigo); opacity: 1; transform: scale(1); }
+
+.viz-student-node.is-checking { opacity: 1; border-color: #d97706 !important; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28); }
+.viz-student-node.is-checking .viz-student-pos { background: #d97706; opacity: 1; transform: scale(1); }
+
+/* ---------- ITERATIF: Pita Indeks Ukuran Pas ---------- */
+.viz-odometer-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding: 0.2rem 0.15rem 1.55rem;
+  min-height: 108px;
+}
+
+.viz-odo-slot {
+  position: relative;
+  flex: 0 1 106px;
+  min-width: 86px;
+  border-radius: 14px;
+  padding: 0.48rem 0.55rem;
+  background: var(--surface-soft);
+  border: 1.8px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  transition: background-color 0.34s ease, border-color 0.34s ease, box-shadow 0.34s ease;
+}
+
+.viz-odo-slot.is-pointer { border-color: var(--teal); background: var(--teal-tint); box-shadow: 0 0 0 2.5px rgba(13, 148, 136, 0.18); }
+.viz-odo-slot.is-mentok { border-color: #d97706; background: var(--peach-soft); }
+[data-theme="dark"] .viz-odo-slot.is-mentok { background: rgba(245, 158, 11, 0.2); }
+.viz-odo-slot.is-bumped { border-color: #0d9488; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.26); }
+.viz-odo-slot.is-swept { border-color: #0284c7; background: var(--sky-soft); }
+
+.viz-odo-head { font-family: "JetBrains Mono", monospace; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
+.viz-odo-number { font-family: "JetBrains Mono", monospace; font-size: 1.32rem; font-weight: 800; line-height: 1.05; color: var(--teal-dark); }
+.viz-odo-bound-text { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; font-weight: 600; color: var(--text-muted); }
+.viz-odo-status-chip { font-size: 0.61rem; font-weight: 800; padding: 0.08rem 0.4rem; border-radius: 999px; background: rgba(100, 116, 139, 0.14); color: var(--text-muted); white-space: nowrap; }
+.viz-odo-slot.is-mentok .viz-odo-status-chip { background: rgba(217, 119, 6, 0.2); color: #b45309; }
+[data-theme="dark"] .viz-odo-slot.is-mentok .viz-odo-status-chip { color: #fde68a; }
+
+.viz-odo-pointer-tag {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.08rem 0.46rem;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.64rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---------- REKURSIF: Pohon SVG Pas ---------- */
+.viz-tree-viewport {
+  position: relative;
+  border-radius: 13px;
+  background:
+    radial-gradient(var(--dot-color) 1.1px, transparent 1.1px),
+    var(--surface-soft);
+  background-size: 16px 16px;
+  border: 1px solid var(--border-subtle);
+  overflow: auto;
+  height: 196px;
+  scroll-behavior: smooth;
+}
+
+.viz-tree-svg { display: block; min-width: 100%; min-height: 184px; }
+.viz-tree-edge { fill: none; stroke: rgba(148, 163, 184, 0.4); stroke-width: 1.8; transition: stroke 0.34s ease, opacity 0.34s ease; }
+.viz-tree-edge.is-visited { stroke: rgba(99, 102, 241, 0.34); }
+.viz-tree-edge.is-active-path { stroke: #6366f1; stroke-width: 2.5; }
+.viz-tree-edge.is-backtrack { stroke: #d97706; stroke-width: 2.5; stroke-dasharray: 5 4; animation: vizDashFlow 0.75s linear infinite; }
+.viz-tree-edge.is-base-case { stroke: #0d9488; stroke-width: 2.5; }
+
+.viz-tree-node { transition: opacity 0.34s ease; }
+.viz-tree-node.is-future { opacity: 0.12; }
+.viz-tree-node rect.node-box { fill: var(--surface-solid); stroke: rgba(148, 163, 184, 0.5); stroke-width: 1.6; transition: fill 0.3s ease, stroke 0.3s ease; }
+.viz-tree-node.is-on-path rect.node-box { fill: var(--indigo-soft); stroke: #6366f1; stroke-width: 2; }
+.viz-tree-node.is-active rect.node-box { fill: var(--indigo-soft); stroke: #4f46e5; stroke-width: 2.5; }
+.viz-tree-node.is-base rect.node-box { fill: var(--teal-soft); stroke: #0d9488; stroke-width: 2.3; }
+.viz-tree-node.is-backtrack rect.node-box { fill: var(--peach-soft); stroke: #d97706; stroke-width: 2.2; }
+.viz-tree-node.is-done rect.node-box { opacity: 0.74; }
+.viz-tree-node .node-halo { fill: none; stroke: #6366f1; stroke-width: 1.8; opacity: 0; }
+.viz-tree-node.is-active .node-halo { opacity: 0.45; }
+.viz-tree-node text.node-label { font-family: "JetBrains Mono", monospace; font-size: 9.8px; font-weight: 700; fill: var(--text-main); text-anchor: middle; }
+.viz-tree-node text.node-sub { font-family: "JetBrains Mono", monospace; font-size: 8px; font-weight: 600; fill: var(--text-muted); text-anchor: middle; }
+.viz-tree-node.is-base text.node-label { fill: var(--teal-dark); }
+
+.viz-stack-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  height: 32px;
+  padding: 0 0.6rem;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  white-space: nowrap;
+  margin-top: 0.46rem;
+}
+
+.viz-stack-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+.viz-depth-meter { width: 48px; height: 5px; border-radius: 999px; background: rgba(99, 102, 241, 0.14); overflow: hidden; flex-shrink: 0; }
+.viz-depth-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--indigo), var(--indigo-light)); transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1); }
+.viz-stack-frame { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; font-weight: 700; padding: 0.14rem 0.46rem; border-radius: 7px; background: var(--indigo-soft); color: var(--indigo-dark); flex-shrink: 0; }
+.viz-stack-frame.is-top { background: linear-gradient(135deg, var(--indigo), #8b5cf6); color: #fff; }
+
+/* ---------- Kanan: Penjelasan + Kode Go ---------- */
+.viz-explain-bar {
+  border-radius: 13px;
+  padding: 0.62rem 0.76rem;
+  background: linear-gradient(135deg, var(--teal-tint), var(--indigo-tint));
+  border: 1px solid var(--border-pastel);
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.viz-explain-main { font-size: 0.8rem; line-height: 1.44; color: var(--text-main); }
+.viz-explain-sub { font-size: 0.74rem; line-height: 1.38; color: var(--text-muted); margin-top: auto; padding-top: 0.28rem; border-top: 1px dashed var(--border-strong); }
+.viz-explain-sub strong { color: var(--indigo-dark); }
+
+.trace-line-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  background: var(--indigo-soft);
+  color: var(--indigo-dark);
+}
+
+.trace-code-panel {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 13px;
+  padding: 0.46rem 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  line-height: 1.56;
+  overflow: auto;
+  height: 190px;
+  scroll-behavior: smooth;
+}
+
+.trace-code-line { display: flex; gap: 0.56rem; padding: 0.09rem 0.72rem; border-left: 3px solid transparent; white-space: pre; transition: background-color 0.26s ease, border-color 0.26s ease, color 0.22s ease; }
+.trace-code-line.is-active { background: rgba(45, 212, 191, 0.18); border-left-color: #2dd4bf; color: #fff; font-weight: 700; }
+.trace-code-line.is-active.is-rek { background: rgba(167, 139, 250, 0.24); border-left-color: #a78bfa; }
+.trace-code-ln { color: rgba(226, 232, 240, 0.42); min-width: 1.15rem; text-align: right; user-select: none; }
+
+/* ---------- 4. Hasil Kombinasi (Ringkas & Selalu Terlihat) ---------- */
+.viz-drawer-card {
+  border-radius: 15px;
+  padding: 0.62rem 0.82rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.viz-tab-count { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.46rem; border-radius: 999px; background: var(--teal-soft); color: var(--teal-dark); }
+.viz-tab-count.is-rek { background: var(--indigo-soft); color: var(--indigo-dark); }
+
+.viz-results-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.36rem;
+  min-height: 42px;
+  max-height: 110px;
+  overflow-y: auto;
+  padding: 0.42rem 0.5rem;
+  border-radius: 11px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.result-chip-item { font-size: 0.74rem !important; padding: 0.22rem 0.56rem !important; }
+.result-chip-item.is-newest { box-shadow: 0 0 0 2.5px rgba(13, 148, 136, 0.32); animation: vizChipPop 0.32s var(--bounce); }
+.result-chip-item.chip-rek.is-newest { box-shadow: 0 0 0 2.5px rgba(99, 102, 241, 0.32); }
+
+.viz-status-line { display: flex; align-items: center; gap: 0.45rem; font-size: 0.73rem; font-weight: 600; color: var(--text-muted); }
+.viz-status-line.is-warning { color: #b45309; }
+[data-theme="dark"] .viz-status-line.is-warning { color: #fde68a; }
+.viz-status-line.is-danger { color: #be123c; }
+[data-theme="dark"] .viz-status-line.is-danger { color: #fda4af; }
+.viz-status-line.is-done { color: var(--teal-dark); font-weight: 700; }
+
+@keyframes vizChipPop {
+  0% { opacity: 0.4; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes vizDashFlow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -18; }
+}
+
+@media (max-width: 991.98px) {
+  .viz-workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 575.98px) {
+  .viz-select-algo { min-width: 100%; }
+  .viz-panel { padding: 0.68rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viz-student-node, .viz-odo-slot, .viz-timeline-fill, .viz-depth-fill, .viz-tree-edge, .viz-tree-node, .result-chip-item.is-newest {
+    animation: none !important; transition: none !important;
+  }
+  .viz-tree-viewport, .trace-code-panel { scroll-behavior: auto; }
+}
